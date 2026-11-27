@@ -1,0 +1,155 @@
+'use strict';
+
+// Bütün sesler ve müzik kodla üretilir; ses dosyası yok.
+// Tarayıcılar sesi ancak ilk dokunuş/tuştan sonra açtığı için Sound.unlock() girişlerden çağrılır.
+const Sound = (() => {
+  let ctx = null, master, sfxBus, musicBus, noiseBuf;
+  let muted = Save.data.muted;
+  let mood = null, nextStep = 0, step = 0, timer = null;
+
+  function unlock() {
+    if (ctx) { if (ctx.state === 'suspended') ctx.resume(); return; }
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return;
+    ctx = new AC();
+    master = ctx.createGain();
+    master.gain.value = muted ? 0 : 0.9;
+    master.connect(ctx.destination);
+    sfxBus = ctx.createGain(); sfxBus.gain.value = 0.8; sfxBus.connect(master);
+    musicBus = ctx.createGain(); musicBus.gain.value = 0.32; musicBus.connect(master);
+    noiseBuf = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate);
+    const d = noiseBuf.getChannelData(0);
+    for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+    if (mood) startMusic(mood, true);
+  }
+
+  function setMuted(m) {
+    muted = m;
+    Save.data.muted = m; Save.write();
+    if (master) master.gain.setTargetAtTime(m ? 0 : 0.9, ctx.currentTime, 0.05);
+  }
+
+  // ---------- küçük yapı taşları ----------
+  function tone(freq, t, dur, { type = 'sine', vol = 0.3, slide = 0, attack = 0.005, bus = sfxBus, filter = 0 } = {}) {
+    const o = ctx.createOscillator();
+    const g = ctx.createGain();
+    o.type = type;
+    o.frequency.setValueAtTime(freq, t);
+    if (slide) o.frequency.exponentialRampToValueAtTime(Math.max(20, freq * slide), t + dur);
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(vol, t + attack);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    let out = g;
+    o.connect(g);
+    if (filter) {
+      const f = ctx.createBiquadFilter();
+      f.type = 'lowpass'; f.frequency.value = filter;
+      g.connect(f); out = f;
+    }
+    out.connect(bus);
+    o.start(t); o.stop(t + dur + 0.05);
+  }
+
+  function noise(t, dur, { vol = 0.3, type = 'lowpass', from = 2000, to = 300, q = 1 } = {}) {
+    const s = ctx.createBufferSource();
+    s.buffer = noiseBuf;
+    const f = ctx.createBiquadFilter();
+    f.type = type; f.Q.value = q;
+    f.frequency.setValueAtTime(from, t);
+    f.frequency.exponentialRampToValueAtTime(Math.max(30, to), t + dur);
+    const g = ctx.createGain();
+    g.gain.setValueAtTime(vol, t);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    s.connect(f); f.connect(g); g.connect(sfxBus);
+    s.start(t, Math.random() * 0.5); s.stop(t + dur + 0.05);
+  }
+
+  const SFX = {
+    bubble(t) { tone(380 + Math.random() * 200, t, 0.09, { slide: 3, vol: 0.18 }); },
+    splash(t) {
+      noise(t, 0.45, { vol: 0.5, from: 3000, to: 250 });
+      for (let i = 0; i < 4; i++) tone(300 + Math.random() * 500, t + 0.05 + i * 0.05, 0.08, { slide: 2.5, vol: 0.1 });
+    },
+    leap(t) { noise(t, 0.3, { vol: 0.25, type: 'bandpass', from: 500, to: 2500, q: 3 }); tone(300, t, 0.2, { slide: 2.2, vol: 0.08, type: 'triangle' }); },
+    pickup(t) { tone(988, t, 0.12, { type: 'triangle', vol: 0.22 }); tone(1480, t + 0.07, 0.18, { type: 'triangle', vol: 0.2 }); },
+    pearl(t) { [1047, 1319, 1568, 2093].forEach((f, i) => tone(f, t + i * 0.07, 0.4, { type: 'sine', vol: 0.2 })); },
+    flop(t) { tone(160, t, 0.12, { slide: 0.5, vol: 0.35 }); noise(t, 0.06, { vol: 0.15, from: 1500, to: 400 }); },
+    bump(t) { tone(110, t, 0.25, { slide: 0.6, vol: 0.4, type: 'triangle' }); noise(t, 0.15, { vol: 0.25, from: 900, to: 100 }); },
+    dash(t) { noise(t, 0.25, { vol: 0.2, type: 'bandpass', from: 2500, to: 600, q: 2 }); },
+    switchFish(t) { tone(523, t, 0.12, { type: 'triangle', vol: 0.18 }); tone(784, t + 0.08, 0.2, { type: 'triangle', vol: 0.18 }); },
+    ui(t) { tone(660, t, 0.07, { type: 'triangle', vol: 0.15 }); },
+    dry(t) { tone(520, t, 0.08, { type: 'square', vol: 0.06, filter: 1500 }); },
+    meow(t) {
+      const o = ctx.createOscillator(), g = ctx.createGain(), f = ctx.createBiquadFilter();
+      o.type = 'sawtooth';
+      o.frequency.setValueAtTime(450, t);
+      o.frequency.linearRampToValueAtTime(780, t + 0.18);
+      o.frequency.linearRampToValueAtTime(380, t + 0.6);
+      f.type = 'bandpass'; f.Q.value = 4;
+      f.frequency.setValueAtTime(900, t);
+      f.frequency.linearRampToValueAtTime(1800, t + 0.2);
+      f.frequency.linearRampToValueAtTime(800, t + 0.6);
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.exponentialRampToValueAtTime(0.35, t + 0.05);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + 0.65);
+      o.connect(f); f.connect(g); g.connect(sfxBus);
+      o.start(t); o.stop(t + 0.7);
+    },
+    win(t) { [523, 659, 784, 1047, 784, 1047].forEach((f, i) => tone(f, t + i * 0.11, 0.35, { type: 'triangle', vol: 0.22 })); },
+    whoosh(t) { noise(t, 0.6, { vol: 0.3, type: 'bandpass', from: 300, to: 1800, q: 1.5 }); },
+  };
+
+  function play(name) {
+    if (!ctx || muted) return;
+    const f = SFX[name];
+    if (f) f(ctx.currentTime + 0.005);
+  }
+
+  // ---------- müzik ----------
+  // Her ruh hâli: tempo, akorlar (MIDI notaları) ve melodide kullanılacak notalar.
+  const MOODS = {
+    reef: { bpm: 84, chords: [[53, 57, 60, 64], [57, 60, 64, 67], [50, 57, 60, 65], [55, 59, 62, 67]], scale: [72, 74, 76, 79, 81, 84], density: 0.45, bass: false },
+    home: { bpm: 100, chords: [[48, 55, 60, 64], [45, 52, 57, 60], [41, 48, 57, 60], [43, 50, 55, 59]], scale: [72, 74, 76, 79, 81], density: 0.55, bass: true },
+    pipe: { bpm: 132, chords: [[45, 52, 57, 60], [41, 48, 53, 57], [48, 55, 60, 64], [43, 50, 55, 62]], scale: [69, 72, 74, 76, 79, 81], density: 0.75, bass: true },
+    sad: { bpm: 70, chords: [[45, 52, 57, 60], [41, 48, 53, 57], [43, 50, 55, 59], [40, 47, 52, 56]], scale: [69, 71, 72, 76], density: 0.3, bass: false },
+  };
+  const hz = (m) => 440 * Math.pow(2, (m - 69) / 12);
+
+  function startMusic(name, force) {
+    if (mood === name && !force) return;
+    mood = name;
+    if (!ctx) return;
+    step = 0;
+    nextStep = ctx.currentTime + 0.1;
+    if (!timer) timer = setInterval(schedule, 50);
+  }
+
+  function stopMusic() { mood = null; }
+
+  function schedule() {
+    if (!ctx || !mood) return;
+    const m = MOODS[mood];
+    const stepDur = 60 / m.bpm / 4;
+    while (nextStep < ctx.currentTime + 0.2) {
+      const bar = Math.floor(step / 16) % m.chords.length;
+      const s = step % 16;
+      const chord = m.chords[bar];
+      const t = nextStep;
+      if (s === 0) for (const n of chord) tone(hz(n), t, stepDur * 16, { type: 'triangle', vol: 0.05, attack: 0.4, bus: musicBus, filter: 1100 });
+      if (m.bass && s % 4 === 0) tone(hz(chord[0] - 12), t, stepDur * 3, { type: 'sine', vol: 0.22, bus: musicBus });
+      // tahta marimba gibi melodi
+      if (s % 2 === 0 && Math.random() < m.density) {
+        const n = m.scale[(Math.random() * m.scale.length) | 0];
+        tone(hz(n), t, 0.35, { type: 'sine', vol: 0.1, bus: musicBus });
+        tone(hz(n) * 4, t, 0.08, { type: 'sine', vol: 0.02, bus: musicBus });
+      }
+      nextStep += stepDur;
+      step++;
+    }
+  }
+
+  return {
+    unlock, play, startMusic, stopMusic, setMuted,
+    get muted() { return muted; },
+  };
+})();

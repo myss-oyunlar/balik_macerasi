@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#0b3a52">
+<title>Balık Memo ve Arkadaşları</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<canvas id="game"></canvas>
+
+<!-- Oyun sırasında görünen bilgiler -->
+<div id="hud">
+  <div id="team"></div>
+  <div id="counts">
+    <div class="cnt"><span class="ic ic-yem"></span><span id="cnt-yem">0</span></div>
+    <div class="cnt"><span class="ic ic-inci"></span><span id="cnt-inci">0</span></div>
+  </div>
+  <div id="dry"><div id="dry-label">💧</div><div id="dry-bar"><div id="dry-fill"></div></div></div>
+  <div id="hint"></div>
+  <button id="hud-pause" aria-label="Duraklat">❚❚</button>
+</div>
+
+<!-- Hikâye yazıları -->
+<div id="caption"><div id="caption-who"></div><div id="caption-text"></div></div>
+<button id="skip">Geç ▶</button>
+
+<!-- Menüler (başlık, duraklatma, bölüm sonu) -->
+<div id="screen"></div>
+
+<div id="toast"></div>
+<div id="fade"></div>
+
+<!-- Dokunmatik kontroller: sadece dokunmatik ekranda ve oyun sırasında görünür -->
+<div id="touch">
+  <div id="look"></div>
+  <div id="stick"><div id="stick-base"><div id="stick-knob"></div></div></div>
+  <button class="tbtn" id="btn-jump" data-act="jump">⤒</button>
+  <button class="tbtn" id="btn-down" data-act="down">⤓</button>
+  <button class="tbtn" id="btn-ability" data-act="ability">★</button>
+  <button class="tbtn" id="btn-switch" data-act="switchFish">⇄</button>
+</div>
+
+<div id="rotate"><div class="phone">📱</div><div>Telefonu yan çevir</div></div>
+<div id="loading">Yükleniyor…</div>
+
+<script src="vendor/three.min.js"></script>
+<script src="js/save.js"></script>
+<script src="js/audio.js"></script>
+<script src="js/input.js"></script>
+<script src="js/art.js"></script>
+<script src="js/fish.js"></script>
+<script src="js/world.js"></script>
+<script src="js/reef.js"></script>
+<script src="js/ui.js"></script>
+<script src="js/intro.js"></script>
+<script src="js/level1.js"></script>
+<script src="js/level2.js"></script>
+<script src="js/game.js"></script>
+</body>
+</html>
