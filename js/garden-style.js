@@ -252,5 +252,5 @@ const GardenStyle = (() => {
     }
   }
 
-  return { STYLES, mood, themeDecor, lantern };
+  return { STYLES, mood, themeDecor, lantern, campfire, snowman };
 })();
