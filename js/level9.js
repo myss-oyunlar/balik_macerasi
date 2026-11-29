@@ -209,7 +209,8 @@ const Level9 = (() => {
           if (this.stun > 0) this.v = Math.min(this.v, 6);
           const prevS = this.sPos;
           this.sPos += this.v * dt;
-          this.uv += (Input.move.x * 10 - this.uv) * Math.min(1, dt * 6);
+          // u, akışa bakana göre sola doğru artar (side vektörü); sağ tuşu u'yu azaltır
+          this.uv += (-Input.move.x * 10 - this.uv) * Math.min(1, dt * 6);
           this.u = THREE.MathUtils.clamp(this.u + this.uv * dt * (this.stun > 0 ? 0.4 : 1), -HALF + 0.8, HALF - 0.8);
           const diving = Input.held.down && this.h <= 0.05;
           if (Input.pressed.jump && this.h > -0.3 && this.h < 0.3) { this.vh = 11; Sound.play('leap'); }
