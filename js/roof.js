@@ -272,7 +272,7 @@ const Roof = (() => {
           if (!q) continue;
           const h = rr(5, 8);
           c.rbox(q.x - 1, 0, q.z - 1, q.x + 1, h, q.z + 1, c.brick, true, 0.08);
-          smoke(c, q.x, h + 0.3, q.z);
+          B.smoke(q.x, h + 0.3, q.z);
         }
       } else if (type === 'anten') {
         for (let k = 0; k < 2; k++) {
@@ -331,26 +331,6 @@ const Roof = (() => {
       // her bölgede korkuluklarda güvercinler
       for (let k = 0; k < 3; k++) RoofStyle.pigeon(c, i * GW + rr(4, 36), 1.85, (c.R() < 0.5 ? -1 : 1) * (GD / 2 + 0.5));
       RoofStyle.themeDecor(c, i);
-    });
-  }
-
-  // Bacadan tüten duman: yükselip büyüyen, sönen griler.
-  function smoke(c, x, y, z) {
-    const { scene, st, rr } = c;
-    const puffs = [];
-    for (let k = 0; k < 6; k++) {
-      const m = new THREE.Mesh(new THREE.SphereGeometry(0.6, 10, 8), new THREE.MeshStandardMaterial({ color: 0xcfd2d6, transparent: true, opacity: 0.5, depthWrite: false, roughness: 1 }));
-      scene.add(m);
-      puffs.push({ m, t: k / 6 * 3 + rr(0, 0.3) });
-    }
-    st.updates.push((dt) => {
-      for (const p of puffs) {
-        p.t = (p.t + dt) % 3;
-        const k = p.t / 3;
-        p.m.position.set(x + Math.sin(p.t * 2) * 0.3 + k * 1.5, y + k * 6, z);
-        p.m.scale.setScalar(0.6 + k * 2);
-        p.m.material.opacity = 0.45 * (1 - k);
-      }
     });
   }
 

@@ -244,13 +244,21 @@ const People = (() => {
   // c: macera bölümünün bağlamı (st, scene, style, rr); spot(): dolaşacakları bir sonraki yer.
   // Döndürdüğü işlevler her karede (dt, balık) ile çağrılır.
   function kids(c, spot) {
-    const { st, scene, style, rr } = c;
-    const defs = [
+    const { style } = c;
+    return walkers(c, spot, [
       Object.assign({ name: 'Elif', girl: true, hair: 0x3a2412 }, style.girl),
       Object.assign({ name: 'Can', girl: false, hair: 0x6d4c2a }, style.boy),
-    ];
+    ]);
+  }
+
+  // Dolaşan insanlar (çocuklar, aşçı): yerdeki balığı görünce alıp suyuna (başa) geri koyar.
+  // defs: child() seçenekleri + name, scale (büyük insan için), say (yakalayınca söylediği; yoksa çocuk cümlesi).
+  function walkers(c, spot, defs) {
+    const { st, scene, rr } = c;
     return defs.map((d) => {
       const kid = child(d);
+      const sc = d.scale || 1;
+      kid.scale.setScalar(sc);
       kid.position.copy(spot());
       scene.add(kid);
       let target = spot(), pause = rr(0, 2), grab = -1;
@@ -266,10 +274,10 @@ const People = (() => {
           else { d2.normalize(); kid.position.addScaledVector(d2, dt * 3); kid.rotation.y = Math.atan2(d2.x, d2.z); speed = 3; }
         }
         kid.userData.animate(dt, speed, grab >= 0 ? Math.sin(Math.min(1, grab / 0.7) * Math.PI) : 0);
-        if (st.state === 'play' && grab < 0 && a.state !== 'swim' && a.pos.y < 10 && Math.hypot(a.pos.x - kid.position.x, a.pos.z - kid.position.z) < 3) {
+        if (st.state === 'play' && grab < 0 && a.state !== 'swim' && a.pos.y < 10 * sc && Math.hypot(a.pos.x - kid.position.x, a.pos.z - kid.position.z) < 3 * sc) {
           grab = 0;
           kid.rotation.y = Math.atan2(a.pos.x - kid.position.x, a.pos.z - kid.position.z);
-          UI.toast(L(`${d.name}: Aa, minik balık! Seni suyuna koyayım.`, `${d.name}: Oh, a little fish! Let me put you back in your water.`), 2.6);
+          UI.toast(d.say || L(`${d.name}: Aa, minik balık! Seni suyuna koyayım.`, `${d.name}: Oh, a little fish! Let me put you back in your water.`), 2.6);
           Sound.play('pickup');
           st.respawn();
         }
@@ -277,5 +285,5 @@ const People = (() => {
     });
   }
 
-  return { child, baby, kids };
+  return { child, baby, kids, walkers };
 })();

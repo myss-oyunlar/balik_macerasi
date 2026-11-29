@@ -10,7 +10,8 @@ const Game = (() => {
   // bitince açılır). film: oynanmayan, izlenen hikâye bölümü (Intro filmi).
   // Önce hikâye (evden denize), sonra bilim insanının filmi, en sonda onun parkurları (macera bölümleri).
   const HOME = L('Memo\'nun Evi', 'Memo\'s Home'), GARDEN = L('Bahçe', 'The Garden'), TRIP = L('Yolculuk', 'The Journey');
-  const LAB = L('Laboratuvar', 'The Lab'), LAB_GARDEN = L('Test Bahçesi', 'The Test Garden'), LAB_ROOF = L('Test Çatısı', 'The Test Roof');
+  const LAB = L('Laboratuvar', 'The Lab'), LAB_GARDEN = L('Test Bahçesi', 'The Test Garden'), LAB_ROOF = L('Test Çatısı', 'The Test Roof'),
+    LAB_KITCHEN = L('Test Mutfağı', 'The Test Kitchen');
   // Macera bölümleri: bir dünyanın üreticisinden (House, Garden) numarayla.
   const adventures = (gen, key, world) => gen.PLAN.map((zones, i) => ({
     key: key + (i + 1), world,
@@ -32,6 +33,7 @@ const Game = (() => {
     ...adventures(House, 'h', LAB),
     ...adventures(Garden, 'g', LAB_GARDEN),
     ...adventures(Roof, 'r', LAB_ROOF),
+    ...adventures(Kitchen, 'k', LAB_KITCHEN),
   ];
   const isDone = (i) => Save.levelResult(LEVELS[i].key).done;
   // Bir bölüm açık mı: ilk bölüm, öncekini bitirmişse ya da hikâye bölümüyse önceki hikâye bölümünü

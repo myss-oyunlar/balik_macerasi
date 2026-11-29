@@ -305,6 +305,25 @@ const Props = (() => {
     };
 
     // Yağmur: düşen ince çizgiler.
+    // Duman ya da buhar: yükselip büyüyen, sönen yumaklar (baca, tencere).
+    B.smoke = (x, y, z, { color = 0xcfd2d6, n = 6, rise = 6, grow = 2, drift = 1.5, period = 3, opacity = 0.45 } = {}) => {
+      const puffs = [];
+      for (let k = 0; k < n; k++) {
+        const m = new THREE.Mesh(new THREE.SphereGeometry(0.6, 10, 8), new THREE.MeshStandardMaterial({ color, transparent: true, opacity, depthWrite: false, roughness: 1 }));
+        scene.add(m);
+        puffs.push({ m, t: k / n * period + rnd(0, 0.3) });
+      }
+      st.updates.push((dt) => {
+        for (const p of puffs) {
+          p.t = (p.t + dt) % period;
+          const k = p.t / period;
+          p.m.position.set(x + Math.sin(p.t * 2) * 0.3 + k * drift, y + k * rise, z);
+          p.m.scale.setScalar(0.6 + k * grow);
+          p.m.material.opacity = opacity * (1 - k);
+        }
+      });
+    };
+
     // speed: düşüş hızı, len: damla boyu, sway: yana salınma (kar için yavaş, kısa ve salınan).
     B.rain = ({ x0, x1, z0, z1, y0, y1, n = 1200, color = 0xcfe0f0, opacity = 0.4, speed = 40, len = 1.2, sway = 0 }) => {
       const pos = new Float32Array(n * 6), seeds = [];

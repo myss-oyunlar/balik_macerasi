@@ -86,8 +86,9 @@ const Adventure = (() => {
     }
 
     // Süs çeşmesi: yerdeki havuzdan akan su sütunuyla üst kâseye çıkılır.
+    // def.fountainMat(c): dünyanın çeşme malzemesi (yoksa taş).
     function fountain(x, z) {
-      const stone = Art.std(0xc7bba8, { rough: 0.85 });
+      const stone = def.fountainMat ? def.fountainMat(c) : Art.std(0xc7bba8, { rough: 0.85 });
       const basin = B.bowl({ x, z, r: 3.2, h: 1.5, level: 1.2, mat: stone, name: 'çeşme havuzu ' + (++nameIdx), wall: 0.35, flare: 0.1 });
       B.cyl(x, z, 0.6, 0, 7.6, stone, true);
       const top = B.bowl({ x, z, y: 7.6, r: 2, h: 1.0, level: 0.85, mat: stone, name: 'çeşme kâsesi ' + nameIdx, wall: 0.25, flare: 0.2 });

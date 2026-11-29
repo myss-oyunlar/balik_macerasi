@@ -512,6 +512,21 @@ const Fish = (() => {
       H(new THREE.SphereGeometry(0.12, 18, 12, 0, Math.PI * 2, 0, Math.PI / 2), yellow, 0, 0, 0);
       const brim = H(new THREE.CylinderGeometry(0.17, 0.22, 0.05, 24, 1, true), Object.assign(yellow.clone(), { side: THREE.DoubleSide }), 0, -0.01, -0.03);
       brim.scale.set(1, 1, 1.2);
+    } else if (o.hat === 'chef') {
+      // aşçı şapkası: bant ve üstünde kabarık beyaz tepe
+      const white = std(0xffffff, { rough: 0.9 });
+      H(new THREE.CylinderGeometry(0.115, 0.12, 0.08, 20), white, 0, 0.03, 0);
+      for (let i = 0; i < 6; i++) {
+        const a = i / 6 * Math.PI * 2;
+        H(new THREE.SphereGeometry(0.075, 12, 10), white, Math.cos(a) * 0.07, 0.15, Math.sin(a) * 0.07);
+      }
+      H(new THREE.SphereGeometry(0.09, 12, 10), white, 0, 0.19, 0);
+    } else if (o.hat === 'tophat') {
+      // silindir şapka: geniş kenar, uzun gövde, kırmızı kurdele
+      const black = std(0x1a1a1a, { rough: 0.4 });
+      H(new THREE.CylinderGeometry(0.2, 0.2, 0.015, 24), black, 0, 0.01, 0);
+      H(new THREE.CylinderGeometry(0.105, 0.11, 0.22, 20), black, 0, 0.12, 0);
+      H(new THREE.CylinderGeometry(0.112, 0.112, 0.035, 20), std(0xc62828, { rough: 0.5 }), 0, 0.04, 0);
     } else if (o.hat === 'flowers') {
       // çiçek taç: yeşil sarmal üstünde renkli çiçekler
       H(new THREE.TorusGeometry(0.115, 0.014, 6, 24), std(0x3f8a3a), 0, 0.02, 0, Math.PI / 2);
