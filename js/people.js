@@ -87,8 +87,9 @@ const People = (() => {
     }
   }
 
-  // Yürüyen çocuk. girl: true ise uzun saç ve etek. outfit: { hat, glasses, mask, scarf, cape, lei }
-  function child({ girl = false, shirt = 0x4f8fe8, pants = 0x2b3a67, hair = 0x5a3a22, shoes = null, outfit = {} } = {}) {
+  // Yürüyen insan (çocuk boyunda; büyük insan için ölçeklenir). girl: true ise uzun saç ve etek.
+  // coat: renk verilirse dizlere inen önlük (bilim insanı). outfit: { hat, glasses, mask, scarf, cape, lei }
+  function child({ girl = false, shirt = 0x4f8fe8, pants = 0x2b3a67, hair = 0x5a3a22, shoes = null, coat = null, outfit = {} } = {}) {
     const g = new THREE.Group();
     const body = new THREE.Group();
     g.add(body);
@@ -145,6 +146,27 @@ const People = (() => {
       l.add(shoe);
       body.add(l);
       legs.push(l);
+    }
+    if (coat !== null) {
+      // önlük: omuzlardan dizlere genişleyen, önü açık kumaş; yaka ve iki cep
+      const cm = Art.std(coat, { rough: 0.85, side: THREE.DoubleSide });
+      const shell = new THREE.Mesh(new THREE.CylinderGeometry(1.75, 2.35, 6.4, 24, 1, true, Math.PI * 0.12, Math.PI * 1.76), cm);
+      shell.position.y = 6.3;
+      body.add(shell);
+      for (const s of [-1, 1]) {
+        const lapel = new THREE.Mesh(new THREE.BoxGeometry(0.5, 2.2, 0.15), cm);
+        lapel.position.set(s * 0.7, 8.4, 1.55);
+        lapel.rotation.z = s * 0.35;
+        body.add(lapel);
+        const pocket = new THREE.Mesh(new THREE.BoxGeometry(0.9, 0.8, 0.12), cm);
+        pocket.position.set(s * 1.2, 5.3, 2.05);
+        body.add(pocket);
+        // kollar da önlüklü
+        arms[s < 0 ? 0 : 1].children[0].material = cm;
+      }
+      const pen = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.08, 0.8, 6), Art.std(0x1e88e5));
+      pen.position.set(-1.0, 8.1, 1.6);
+      body.add(pen);
     }
     accessorize(head, body, 1.9, outfit, 9.3, -1.4);
     g.traverse((o) => { if (o.isMesh) o.castShadow = true; });

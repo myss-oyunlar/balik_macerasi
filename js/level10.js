@@ -87,7 +87,7 @@ const Level10 = (() => {
 
     st.updates.push((dt) => reef.update(dt));
     st.title = L('Deniz', 'The Sea');
-    st.doneText = L('Memo, Pofi, Kanat ve Zıpır evlerine döndü. Oynadığın için teşekkürler! 🐠🐡🐟', 'Memo, Pofi, Kanat and Zıpır are back home. Thanks for playing! 🐠🐡🐟');
+    st.doneText = L('Memo, Pofi, Kanat ve Zıpır evlerine döndü… Ama hikâye burada bitmiyor!', 'Memo, Pofi, Kanat and Zıpır are back home… But the story doesn\'t end here!');
     return st;
   }
 

@@ -112,7 +112,11 @@ const Intro = (() => {
   // since(a, rt): a anından beri geçen süre (a yoksa -1).
   const since = (a, rt) => (a === undefined ? -1 : rt - a);
 
-  function shotReef(ctx) {
+  // Resifte dört arkadaş; sonra dalgıç iner ve ağıyla yakalar. Hangi yazıda ne olacağını script söyler:
+  //   captions(caught): yazılar (caught[i]: i. balık ağda mı)
+  //   intro: { yazı sırası: balık sırası } bu yazıda o balık tanıtılır (öne çıkar, yakın çekim)
+  //   scare: dalgıcın inmeye başladığı yazı, net: ağın gelmesinden hemen önceki yazı
+  function shotReef(ctx, script) {
     const scene = new THREE.Scene();
     const reef = Reef.build(scene);
     const fish = ['memo', 'pofi', 'kanat', 'zipir'].map((k) => { const f = Fish.create(k); scene.add(f.root); return f; });
@@ -133,7 +137,11 @@ const Intro = (() => {
     let ang = -2.2, swim = 1;
     const cam = ctx.camera;
     // tanıtım yazıları: yazı sırası → tanıtılan balık. O balık gruptan öne çıkar, kamera ona yaklaşır.
-    const INTRO = { 0: 0, 2: 1, 3: 2, 4: 3 };
+    const INTRO = script.intro || {};
+    const introOf = {};                       // balık sırası → onu tanıtan yazı
+    for (const [c, i] of Object.entries(INTRO)) introOf[i] = +c;
+    const captions = script.captions(caught);
+    const LAST = captions.length - 1;
     const CLOSE = [1.5, 2.2, 2.0, 1.6];      // balığa göre yakın çekim uzaklığı
     const focus = [0, 0, 0, 0];               // her balığın öne çıkma oranı (0…1, yumuşak)
     const camFocus = new V();
@@ -151,28 +159,16 @@ const Intro = (() => {
 
     return {
       scene,
-      music: (rt, ev) => (ev[6] === undefined ? 'reef' : 'sad'),
-      captions: [
-        { who: 'Memo', text: L('Merhaba! Ben Memo. Bir palyaço balığıyım.', 'Hi! I\'m Memo. I\'m a clownfish.'), after: 0.8 },
-        { who: 'Memo', text: L('Bunlar da benim en iyi arkadaşlarım.', 'And these are my best friends.'), after: 0.8 },
-        { who: 'Memo', text: L('Bu Pofi. Balon balığı. Korkunca kocaman şişer!', 'This is Pofi. A pufferfish. When scared, Pofi puffs up huge!'), after: 0.6 },
-        { who: 'Memo', text: L('Bu Kanat. Uçan balık. Sudan fırlayıp süzülebilir!', 'This is Kanat. A flying fish. Kanat can leap out of the water and glide!'), after: 0.6 },
-        { who: 'Memo', text: L('Bu da Zıpır. Çamur zıplayanı. Karada bile yürüyebilir!', 'And this is Zıpır. A mudskipper. Zıpır can even walk on land!'), after: 0.6 },
-        { who: 'Memo', text: L('Her gün birlikte yüzer, birlikte oynardık…', 'Every day we swam together and played together…'), after: 0.8 },
-        { who: 'Memo', text: L('Ama bir gün…', 'But one day…'), after: 1.2 },
-        // dalgıç iyice inmeden bir sonraki yazı gelmesin
-        { who: 'Memo', text: L('Yukarıdan kocaman biri geldi!', 'Someone huge came down from above!'), after: 0.3, ready: (rt, ev) => since(ev[6], rt) > 3.8 },
-        // ağ hepsini yakalamadan gelmesin
-        { who: 'Memo', text: L('Bizi ağıyla yakaladı!', 'He caught us in his net!'), after: 0.2, ready: () => caught.every(Boolean) },
-      ],
+      music: (rt, ev) => (ev[script.scare] === undefined ? 'reef' : 'sad'),
+      captions,
       // son yazıdan sonra ağ yukarı çekilir, sonra çekim biter
-      done: (rt, ev, dis) => since(dis[8], rt) > 3.2,
+      done: (rt, ev, dis) => since(dis[LAST], rt) > 3.2,
 
       update(rt, dt, ev, dis) {
         reef.update(dt);
         bub.userData.update(dt);
         // grup şakayığın etrafında daire çizerek yüzer; dalgıç gelince yavaşlayıp durur
-        const tScared = since(ev[6], rt);
+        const tScared = since(ev[script.scare], rt);
         swim = tScared < 0 ? 1 : Math.max(0, 1 - tScared / 2.5);
         ang += dt * 0.075 * swim;
         const o = new V(Math.cos(ang), 0, Math.sin(ang));          // çemberden dışarı
@@ -194,18 +190,22 @@ const Intro = (() => {
           p.y += uy + Math.sin(rt * 1.3 + i) * 0.18;
           let yaw = heading + Math.sin(rt * 0.8 + i) * 0.12;
           let mode = 'swim', puff = 0, roll = 0;
-          if (i === 0 && showing(0)) yaw = heading + Math.sin(since(ev[0], rt) * 1.3) * 1.1;
-          if (i === 1 && showing(2) && since(ev[2], rt) > 0.3) puff = 1;
-          if (i === 2 && ev[3] !== undefined) {
-            const ph = since(ev[3], rt) - 0.3;
-            const k = (ph % 3.4) / 2.4;
-            if (ph > 0 && k < 1 && (showing(3) || ph < Math.ceil((since(ev[3], dis[3] ?? rt) - 0.3) / 3.4) * 3.4)) {
-              p.y += Math.sin(k * Math.PI) * 4;
-              p.addScaledVector(f, Math.sin(k * Math.PI) * 1.5);
-              mode = 'glide'; roll = -0.4;
+          // tanıtılan balık yeteneğini gösterir: Memo etrafına bakar, Pofi şişer, Kanat süzülür, Zıpır seker
+          const c = introOf[i];
+          if (c !== undefined) {
+            if (i === 0 && showing(c)) yaw = heading + Math.sin(since(ev[c], rt) * 1.3) * 1.1;
+            if (i === 1 && showing(c) && since(ev[c], rt) > 0.3) puff = 1;
+            if (i === 2 && ev[c] !== undefined) {
+              const ph = since(ev[c], rt) - 0.3;
+              const k = (ph % 3.4) / 2.4;
+              if (ph > 0 && k < 1 && (showing(c) || ph < Math.ceil((since(ev[c], dis[c] ?? rt) - 0.3) / 3.4) * 3.4)) {
+                p.y += Math.sin(k * Math.PI) * 4;
+                p.addScaledVector(f, Math.sin(k * Math.PI) * 1.5);
+                mode = 'glide'; roll = -0.4;
+              }
             }
+            if (i === 3 && showing(c) && since(ev[c], rt) > 0.3) { p.y += Math.abs(Math.sin(since(ev[c], rt) * 4)) * 0.9; mode = 'land'; }
           }
-          if (i === 3 && showing(4) && since(ev[4], rt) > 0.3) { p.y += Math.abs(Math.sin(since(ev[4], rt) * 4)) * 0.9; mode = 'land'; }
           // tanıtılırken grubun önüne (kameraya doğru) çıkar ve yüzünü biraz kameraya döner
           const fk = ease(focus[i]);
           if (fk > 0.001) {
@@ -233,7 +233,7 @@ const Intro = (() => {
         });
 
         // dalgıç: grubun karşı tarafından iner
-        const lift = ease(sat(since(dis[8], rt) / 3));
+        const lift = ease(sat(since(dis[LAST], rt) / 3));
         if (tScared > 0.5) {
           d.visible = true; bub.visible = true;
           const k = ease(sat((tScared - 0.5) / 5));
@@ -245,8 +245,8 @@ const Intro = (() => {
           d.userData.arms[1].rotation.x = -1.2 + Math.sin(rt * 2) * 0.1;
           d.userData.head.getWorldPosition(bub.position);
         }
-        // ağ: "kocaman biri geldi" yazısından sonra balıkların içinden geçer
-        const tNet = since(ev[7], rt) - 1.0;
+        // ağ: script.net yazısından sonra balıkların içinden geçer
+        const tNet = since(ev[script.net], rt) - 1.0;
         if (tNet > -0.6) {
           n.visible = true;
           const k = ease(sat(tNet / 2.2));
@@ -291,7 +291,8 @@ const Intro = (() => {
     };
   }
 
-  function shotCrate(ctx) {
+  // Kutuya konan balıklar, kapak kapanır. lines: [kutu yazısı, kapak kapanınca gelen yazı, …(ek yazılar)]
+  function shotCrate(ctx, lines) {
     const scene = new THREE.Scene();
     scene.background = new THREE.Color(0x0a0a0a);
     scene.add(new THREE.HemisphereLight(0xffffff, 0x3a2a1a, 0.6));
@@ -341,11 +342,9 @@ const Intro = (() => {
     const lidK = (rt, ev) => ease(sat((since(ev[0], rt) - 2.0) / 1.6));
     return {
       scene, music: () => 'sad',
-      captions: [
-        { who: 'Memo', text: L('Sonra bizi bir kutuya koydu.', 'Then he put us in a box.'), after: 0.4 },
-        { who: 'Memo', text: L('Her yer kapkaranlık oldu…', 'Everything went dark…'), after: 0.3, ready: (rt, ev) => lidK(rt, ev) >= 1 },
-      ],
-      done: (rt, ev, dis) => since(dis[1], rt) > 1.0,
+      // ikinci yazı kapak tamamen kapanınca gelir
+      captions: lines.map((c, i) => (i === 1 ? { ...c, ready: (rt, ev) => lidK(rt, ev) >= 1 } : c)),
+      done: (rt, ev, dis) => since(dis[lines.length - 1], rt) > 1.0,
       update(rt, dt, ev) {
         fish.forEach((f, i) => {
           const a = rt * 0.9 + i * Math.PI / 2;
@@ -511,9 +510,209 @@ const Intro = (() => {
     };
   }
 
+  // Laboratuvar: masada balıkların tankı ve yapay zekâ çevirmeni; gözlüklü, beyaz önlüklü bilim insanı
+  // balıklarla konuşur. Kamera konuşana döner.
+  function shotLab(ctx) {
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0xdfe8ee);
+    scene.add(new THREE.HemisphereLight(0xffffff, 0x8899aa, 1.3));
+    const sunLight = new THREE.DirectionalLight(0xffffff, 2.2);
+    sunLight.position.set(8, 24, 12);
+    sunLight.castShadow = true;
+    sunLight.shadow.mapSize.set(1024, 1024);
+    Object.assign(sunLight.shadow.camera, { left: -20, right: 20, top: 20, bottom: -10 });
+    scene.add(sunLight);
+    const add = (geo, mat, x, y, z) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); m.castShadow = m.receiveShadow = true; scene.add(m); return m; };
+
+    // oda: fayans zemin, beyaz duvarlar, beyaz tahta, raflar
+    const floor = add(new THREE.PlaneGeometry(70, 50), Art.std(0xffffff, { map: Props.tileTex('#eef2f4', '#cfd8de', 8), rough: 0.4 }), 0, 0, 0);
+    floor.rotation.x = -Math.PI / 2;
+    add(new THREE.PlaneGeometry(70, 32), Art.std(0xf4f7f9, { rough: 0.9 }), 0, 16, -12);
+    const sideWall = add(new THREE.PlaneGeometry(50, 32), Art.std(0xe9eff3, { rough: 0.9 }), -20, 16, 0);
+    sideWall.rotation.y = Math.PI / 2;
+    const board = Art.canvasTex(512, 256, (g, w, h) => {
+      g.fillStyle = '#ffffff'; g.fillRect(0, 0, w, h);
+      g.strokeStyle = '#2a5bd7'; g.lineWidth = 4; g.setLineDash([12, 10]);
+      g.beginPath(); g.moveTo(40, 200); g.bezierCurveTo(140, 60, 260, 230, 360, 110); g.lineTo(470, 70); g.stroke();
+      g.setLineDash([]);
+      for (const [x, y] of [[40, 200], [200, 150], [360, 110]]) { g.strokeStyle = '#333'; g.lineWidth = 3; g.beginPath(); g.ellipse(x, y + 18, 26, 12, 0, 0, 7); g.stroke(); }
+      g.fillStyle = '#ffb300'; g.beginPath(); g.ellipse(470, 86, 28, 13, 0, 0, 7); g.fill();
+      g.fillStyle = '#ff7a10'; g.beginPath(); g.ellipse(60, 170, 16, 9, 0, 0, 7); g.fill(); g.beginPath(); g.moveTo(44, 170); g.lineTo(32, 160); g.lineTo(32, 180); g.fill();
+      g.fillStyle = '#d32f2f'; g.font = 'bold 34px Trebuchet MS, sans-serif'; g.fillText(L('PARKUR TESTİ', 'COURSE TEST'), 120, 50);
+    });
+    add(new THREE.BoxGeometry(16, 8, 0.3), Art.std(0xffffff, { map: board, rough: 0.6 }), -4, 18, -11.8);
+    const shelf = Art.std(0xb0bec5, { metal: 0.4, rough: 0.5 });
+    for (const y of [12, 15.5]) {
+      add(new THREE.BoxGeometry(9, 0.3, 2), shelf, 11, y, -11);
+      for (let k = 0; k < 6; k++) add(new THREE.CylinderGeometry(0.45, 0.45, 1.6, 12), Art.glass([0x80deea, 0xc5e1a5, 0xffcc80][k % 3], 0.5), 7.4 + k * 1.4, y + 0.95, -11);
+    }
+
+    // masa
+    const metal = Art.std(0xcfd8dc, { metal: 0.6, rough: 0.35 });
+    add(new THREE.BoxGeometry(18, 0.5, 6.5), Art.std(0xeceff1, { rough: 0.3 }), 0, 6.75, 0);
+    for (const [x, z] of [[-8.5, -2.8], [8.5, -2.8], [-8.5, 2.8], [8.5, 2.8]]) add(new THREE.CylinderGeometry(0.25, 0.25, 6.5, 10), metal, x, 3.25, z);
+
+    // balıkların tankı (cam), içinde su
+    const TX = -2.5, TY = 7, TW = 6.4, TH = 4.2, TD = 4;
+    add(new THREE.BoxGeometry(TW, TH, TD), Art.glass(0xdff6ff, 0.18), TX, TY + TH / 2, 0).castShadow = false;
+    const volume = add(new THREE.BoxGeometry(TW - 0.2, TH - 0.8, TD - 0.2), new THREE.MeshStandardMaterial({ color: 0x4fb3d9, transparent: true, opacity: 0.28, roughness: 0.1, depthWrite: false }), TX, TY + (TH - 0.8) / 2 + 0.1, 0);
+    volume.castShadow = false;
+    const water = Art.rectWater(TW - 0.2, TD - 0.2, { deep: 0x1d7fa8, shallow: 0x6fd0ee, sky: 0xffffff });
+    water.position.set(TX, TY + TH - 0.7, 0);
+    scene.add(water);
+    add(new THREE.BoxGeometry(TW - 0.2, 0.3, TD - 0.2), Art.std(0xe8d9b0, { rough: 1 }), TX, TY + 0.25, 0);
+    const fish = ['memo', 'pofi', 'kanat', 'zipir'].map((k) => { const f = Fish.create(k); scene.add(f.root); return f; });
+    // tankın kenarına takılı mikrofon ve çevirmene giden kablo
+    add(new THREE.SphereGeometry(0.28, 12, 10), Art.std(0x37474f, { rough: 0.4 }), TX + TW / 2 - 0.3, TY + TH + 0.1, 1.2);
+    const cable = add(new THREE.CylinderGeometry(0.06, 0.06, 6.2, 6), Art.std(0x263238), TX + TW / 2 + 2.8, TY + TH * 0.6, 1.2);
+    cable.rotation.z = Math.PI / 2 + 0.35;
+
+    // yapay zekâ çevirmeni: ekranlı cihaz, konuşan olunca ses çubukları dalgalanır
+    const DX = 5.5, DY = 10.2;
+    add(new THREE.BoxGeometry(1.2, 0.3, 1.2), metal, DX, 7.15, -0.5);
+    add(new THREE.CylinderGeometry(0.15, 0.15, 2, 8), metal, DX, 8.2, -0.5);
+    add(new THREE.BoxGeometry(4.4, 3, 0.3), Art.std(0x263238, { rough: 0.3 }), DX, DY, -0.5);
+    const screenTex = Art.canvasTex(256, 160, (g, w, h) => {
+      const gr = g.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, '#0d2b4a'); gr.addColorStop(1, '#123e6a');
+      g.fillStyle = gr; g.fillRect(0, 0, w, h);
+      g.fillStyle = '#7fe3ff'; g.font = 'bold 22px Trebuchet MS, sans-serif'; g.textAlign = 'center';
+      g.fillText(L('YAPAY ZEKÂ', 'AI'), w / 2, 30); g.fillText(L('ÇEVİRMEN', 'TRANSLATOR'), w / 2, 56);
+      g.font = '28px sans-serif'; g.fillText('🐟  ⇄  🧑‍🔬', w / 2, 140);
+    });
+    add(new THREE.PlaneGeometry(4, 2.6), new THREE.MeshBasicMaterial({ map: screenTex }), DX, DY, -0.34).castShadow = false;
+    const bars = [];
+    for (let k = 0; k < 9; k++) {
+      const b = add(new THREE.BoxGeometry(0.22, 1, 0.05), new THREE.MeshBasicMaterial({ color: 0x4fe0ff }), DX - 1.6 + k * 0.4, DY - 0.25, -0.3);
+      b.castShadow = false;
+      bars.push(b);
+    }
+    const glow = Art.lampGlow(scene, DX, DY, 0, { color: 0x7fe3ff, size: 6, opacity: 0.25 });
+
+    // bilim insanı: gözlüklü, beyaz önlüklü, masanın arkasında
+    const sci = People.child({ shirt: 0xdfe7ef, pants: 0x455a64, hair: 0x9e9e9e, shoes: 0x333333, coat: 0xffffff, outfit: { glasses: 'round' } });
+    sci.scale.setScalar(1.3);
+    sci.position.set(1.8, 0, -5.6);   // tankla çevirmenin arasında, masanın arkasında
+    scene.add(sci);
+
+    const cam = ctx.camera;
+    const SCI = SPEAKER.scientist();
+    const captions = [
+      { who: 'Memo', text: L('Neredeyiz? Burası bir laboratuvar!', 'Where are we? This is a laboratory!'), after: 1.6 },
+      { who: SCI, text: L('Merhaba küçük balıklar! Korkmayın, size hiç zarar vermeyeceğim.', 'Hello, little fish! Don\'t be afraid, I won\'t hurt you at all.'), after: 0.4 },
+      { who: 'Memo', text: L('Sen… bizi anlıyor musun?!', 'You… you understand us?!'), after: 0.3 },
+      { who: SCI, text: L('Evet! Çok gelişmiş bir yapay zekâ yaptım. Şu ekran sizin dilinizi çeviriyor.', 'Yes! I built a very advanced AI. That screen translates your language.'), after: 0.3 },
+      { who: 'Kanat', text: L('Vay canına! Bir insanla konuşuyoruz!', 'Wow! We\'re talking to a human!'), after: 0.3 },
+      { who: 'Zıpır', text: L('Bize ne yapacaksın?', 'What are you going to do with us?'), after: 0.3 },
+      { who: SCI, text: L('Sadece özel güçlerinizi merak ediyorum. Size parkurlar hazırladım: bir ev ve bir bahçe.', 'I\'m just curious about your special powers. I built obstacle courses for you: a house and a garden.'), after: 0.3 },
+      { who: 'Memo', text: L('Yani bütün o macerayı bir daha mı yaşayacağız?', 'So we have to live that whole adventure again?'), after: 0.3 },
+      { who: SCI, text: L('Hayır! Bu sefer yepyeni parkurlar. Hepsini bitirince sizi denize, evinize geri götüreceğim. Söz!', 'No! These are brand-new courses. When you finish them all, I\'ll take you back to the sea, to your home. I promise!'), after: 0.3 },
+      { who: 'Pofi', text: L('Söz mü? O zaman… hadi başlayalım!', 'A promise? Then… let\'s get started!'), after: 0.3 },
+      { who: SCI, text: L('İlk sıra Memo\'da. Parlayan altın kâseleri bul!', 'Memo goes first. Find the shining golden bowls!'), after: 0.3 },
+    ];
+    const LAST = captions.length - 1;
+    // kamera duruşları: [konum, bakış]
+    const SHOTS = {
+      wide: [new V(3, 15, 24), new V(0, 9, -2)],
+      sci: [new V(3.8, 13.6, 10.5), new V(1.8, 12.2, -5.6)],
+      fish: [new V(TX + 0.5, 10.6, 7), new V(TX, 9, 0)],
+      device: [new V(6.5, 12, 8.5), new V(DX - 0.5, 10.5, -1)],
+    };
+    const camPos = SHOTS.wide[0].clone(), camLook = SHOTS.wide[1].clone();
+    return {
+      scene, music: () => 'home',
+      captions,
+      done: (rt, ev, dis) => since(dis[LAST], rt) > 0.8,
+      update(rt, dt, ev, dis) {
+        // balıklar tankta küçük daireler çizer
+        fish.forEach((f, i) => {
+          const a = rt * 0.8 + i * Math.PI / 2;
+          f.root.position.set(TX + Math.cos(a) * 1.9, TY + 1.6 + i * 0.45 + Math.sin(rt * 1.4 + i) * 0.2, Math.sin(a) * 1.05);
+          f.root.rotation.set(0, -a, 0);
+          f.update(dt, { speed: 2, puffTarget: 0 });
+        });
+        // şu an ekrandaki yazı ve konuşan
+        const cur = ev.length - 1;
+        const talking = cur >= 0 && dis[cur] === undefined;
+        const speaker = talking ? captions[cur].who : null;
+        bars.forEach((b, k) => { b.scale.y = talking ? 0.25 + Math.abs(Math.sin(rt * 9 + k * 1.3) * Math.sin(rt * 5.3 + k)) * 1.6 : 0.15; });
+        glow.material.opacity = talking ? 0.35 : 0.18;
+        const sciTalks = speaker === SCI;
+        sci.userData.animate(dt, 0, sciTalks ? 0.25 + Math.sin(rt * 3) * 0.12 : 0);
+        sci.rotation.y = Math.sin(rt * 0.5) * 0.15 - 0.1;
+        // kamera konuşana döner
+        let shot = 'wide';
+        if (cur === 3) shot = 'device';
+        else if (sciTalks) shot = 'sci';
+        else if (cur >= 0) shot = 'fish';
+        const [p, l] = SHOTS[shot];
+        const k = Math.min(1, dt * 2.2);
+        camPos.lerp(p, k); camLook.lerp(l, k);
+        cam.position.copy(camPos);
+        cam.lookAt(camLook);
+      },
+    };
+  }
+
+  // ---------- filmler ----------
+  // konuşanların adları (yazı kutusunun üstünde)
+  const SPEAKER = {
+    diver: () => L('Dalgıç', 'Diver'),
+    scientist: () => L('Bilim İnsanı', 'Scientist'),
+  };
+  const FILMS = {
+    // açılış: Memo arkadaşlarını tanıtır, dalgıç yakalar, kutu, dükkân, Memo'nun evi
+    opening: () => [
+      (ctx) => shotReef(ctx, {
+        intro: { 0: 0, 2: 1, 3: 2, 4: 3 }, scare: 6, net: 7,
+        captions: (caught) => [
+          { who: 'Memo', text: L('Merhaba! Ben Memo. Bir palyaço balığıyım.', 'Hi! I\'m Memo. I\'m a clownfish.'), after: 0.8 },
+          { who: 'Memo', text: L('Bunlar da benim en iyi arkadaşlarım.', 'And these are my best friends.'), after: 0.8 },
+          { who: 'Memo', text: L('Bu Pofi. Balon balığı. Korkunca kocaman şişer!', 'This is Pofi. A pufferfish. When scared, Pofi puffs up huge!'), after: 0.6 },
+          { who: 'Memo', text: L('Bu Kanat. Uçan balık. Sudan fırlayıp süzülebilir!', 'This is Kanat. A flying fish. Kanat can leap out of the water and glide!'), after: 0.6 },
+          { who: 'Memo', text: L('Bu da Zıpır. Çamur zıplayanı. Karada bile yürüyebilir!', 'And this is Zıpır. A mudskipper. Zıpır can even walk on land!'), after: 0.6 },
+          { who: 'Memo', text: L('Her gün birlikte yüzer, birlikte oynardık…', 'Every day we swam together and played together…'), after: 0.8 },
+          { who: 'Memo', text: L('Ama bir gün…', 'But one day…'), after: 1.2 },
+          // dalgıç iyice inmeden bir sonraki yazı gelmesin
+          { who: 'Memo', text: L('Yukarıdan kocaman biri geldi!', 'Someone huge came down from above!'), after: 0.3, ready: (rt, ev) => since(ev[6], rt) > 3.8 },
+          // ağ hepsini yakalamadan gelmesin
+          { who: 'Memo', text: L('Bizi ağıyla yakaladı!', 'He caught us in his net!'), after: 0.2, ready: () => caught.every(Boolean) },
+        ],
+      }),
+      (ctx) => shotCrate(ctx, [
+        { who: 'Memo', text: L('Sonra bizi bir kutuya koydu.', 'Then he put us in a box.'), after: 0.4 },
+        { who: 'Memo', text: L('Her yer kapkaranlık oldu…', 'Everything went dark…'), after: 0.3 },
+      ]),
+      shotShop, shotRoom,
+    ],
+    // denizden sonra: aynı dalgıç onları tanır, yine yakalar; bilim insanı yapay zekâsıyla onlarla konuşur
+    scientist: () => [
+      (ctx) => shotReef(ctx, {
+        scare: 2, net: 6,
+        captions: (caught) => [
+          { who: 'Memo', text: L('Evimizdeyiz! Artık kimse bizi ayıramaz.', 'We\'re home! Nobody can split us up now.'), after: 1.0 },
+          { who: 'Pofi', text: L('Burası dünyanın en güzel yeri!', 'This is the best place in the whole world!'), after: 0.6 },
+          { who: 'Memo', text: L('Aaa! Yukarıdan biri geliyor…', 'Oh no! Someone is coming down…'), after: 0.6 },
+          // dalgıç inmeden konuşmasın
+          { who: SPEAKER.diver(), text: L('Ben bunları yakalamamış mıydım?', 'Didn\'t I catch these already?'), after: 0.3, ready: (rt, ev) => since(ev[2], rt) > 3.8 },
+          { who: SPEAKER.diver(), text: L('Demek ki kaçmışlar. Hem de satıldıktan sonra evlerden kaçmışlar!', 'So they escaped. They even escaped from the homes they were sold to!'), after: 0.3 },
+          { who: SPEAKER.diver(), text: L('Bunları bir bilim insanına götürüp zekâ testi yaptırmamız lazım. Kesinlikle lazım!', 'I must take them to a scientist for an intelligence test. I really must!'), after: 0.3 },
+          { who: SPEAKER.diver(), text: L('Ama galiba parkur yaptıracak… Özel güçlerini görmek için.', 'But I bet the scientist will make them run obstacle courses… to see their special powers.'), after: 0.3 },
+          { who: 'Memo', text: L('Yine mi ağ?!', 'The net again?!'), after: 0.2, ready: () => caught.every(Boolean) },
+        ],
+      }),
+      (ctx) => shotCrate(ctx, [
+        { who: 'Memo', text: L('Yine bir kutudayız…', 'We\'re in a box again…'), after: 0.4 },
+        { who: 'Memo', text: L('Arkadaşlar… Bu macerayı bir daha yaşamak zorundayız.', 'Friends… We\'ll have to live this whole adventure again.'), after: 0.3 },
+        { who: 'Pofi', text: L('Olamaz! Pufff…', 'Oh no! Phew…'), after: 0.3 },
+      ]),
+      shotLab,
+    ],
+  };
+
   // ---------- çalıştırıcı ----------
-  function create(ctx) {
-    const makers = [shotReef, shotCrate, shotShop, shotRoom];
+  // film: 'opening' (açılış) ya da 'scientist' (denizden sonraki hikâye)
+  function create(ctx, film = 'opening') {
+    const makers = FILMS[film]();
     let idx = -1, shot = null, done = false;
     let rt = 0, capIdx = 0, showing = false, wait = 0, ev = [], dis = [], ending = -1;
 

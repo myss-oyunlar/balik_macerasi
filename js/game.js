@@ -7,8 +7,10 @@ const Game = (() => {
   const camera = new THREE.PerspectiveCamera(60, 1, 0.1, 600);
 
   // Bölümler dünyalara ayrılır. key kayıttaki adıdır; story: hikâye bölümü (önceki hikâye bölümü
-  // bitince açılır, aradaki macera bölümleri atlanabilir).
+  // bitince açılır). film: oynanmayan, izlenen hikâye bölümü (Intro filmi).
+  // Önce hikâye (evden denize), sonra bilim insanının filmi, en sonda onun parkurları (macera bölümleri).
   const HOME = L('Memo\'nun Evi', 'Memo\'s Home'), GARDEN = L('Bahçe', 'The Garden'), TRIP = L('Yolculuk', 'The Journey');
+  const LAB = L('Laboratuvar', 'The Lab'), LAB_GARDEN = L('Test Bahçesi', 'The Test Garden');
   // Macera bölümleri: bir dünyanın üreticisinden (House, Garden) numarayla.
   const adventures = (gen, key, world) => gen.PLAN.map((zones, i) => ({
     key: key + (i + 1), world,
@@ -16,10 +18,8 @@ const Game = (() => {
     make: (ctx) => gen.create(ctx, i + 1),
   }));
   const LEVELS = [
-    ...adventures(House, 'h', HOME),
     { key: 's1', world: HOME, story: true, name: L('Pencereden Kaçış', 'Out the Window'), make: (ctx) => Level1.create(ctx) },
     { key: 's2', world: GARDEN, story: true, name: L('Boru Kaydırağı', 'The Pipe Slide'), make: (ctx) => Level2.create(ctx) },
-    ...adventures(Garden, 'g', GARDEN),
     { key: 's3', world: GARDEN, story: true, name: L('Bahçe', 'The Garden'), make: (ctx) => Level3.create(ctx) },
     { key: 's4', world: TRIP, story: true, name: L('Pofi\'nin Evi', 'Pofi\'s House'), make: (ctx) => Level4.create(ctx) },
     { key: 's5', world: TRIP, story: true, name: L('Yağmurlu Çatılar', 'Rainy Rooftops'), make: (ctx) => Level5.create(ctx) },
@@ -28,6 +28,9 @@ const Game = (() => {
     { key: 's8', world: TRIP, story: true, name: L('Kanalizasyon', 'The Sewer'), make: (ctx) => Level8.create(ctx) },
     { key: 's9', world: TRIP, story: true, name: L('Nehir', 'The River'), make: (ctx) => Level9.create(ctx) },
     { key: 's10', world: TRIP, story: true, name: L('Deniz', 'The Sea'), make: (ctx) => Level10.create(ctx) },
+    { key: 's11', world: LAB, story: true, name: L('Bilim İnsanı', 'The Scientist'), film: 'scientist' },
+    ...adventures(House, 'h', LAB),
+    ...adventures(Garden, 'g', LAB_GARDEN),
   ];
   const isDone = (i) => Save.levelResult(LEVELS[i].key).done;
   // Bir bölüm açık mı: ilk bölüm, öncekini bitirmişse ya da hikâye bölümüyse önceki hikâye bölümünü
@@ -57,6 +60,7 @@ const Game = (() => {
   let state = 'title';
   let title = null;          // başlık ekranının resif sahnesi
   let intro = null;
+  let filmLevel = null;      // oynanan film bir bölümse (s11) o bölümün sırası; açılışta null
   let level = null;
   let levelIndex = 0;
   let doneShown = false;
@@ -141,17 +145,21 @@ const Game = (() => {
     ], { onCancel: showTitle });
   }
 
-  // ---------- açılış ----------
-  function startIntro() {
+  // ---------- filmler: açılış ve film bölümleri ----------
+  // levelIdx verilirse film o bölümdür: bitince (ya da geçilince) bölüm bitmiş sayılır ve sonraki başlar.
+  function startIntro(film = 'opening', levelIdx = null) {
     clearAll();
     state = 'intro';
+    filmLevel = levelIdx;
+    if (levelIdx !== null) levelIndex = levelIdx;
     UI.setState('intro');
     UI.hideScreen();
-    intro = Intro.create(ctx);
+    intro = Intro.create(ctx, film);
   }
 
   // ---------- bölümler ----------
   function startLevel(i) {
+    if (LEVELS[i].film) { startIntro(LEVELS[i].film, i); return; }
     clearAll();
     levelIndex = i;
     state = 'play';
@@ -192,7 +200,10 @@ const Game = (() => {
     if (next) items.push({ label: `▶ ${levelIndex + 2}. ${next.name}`, action: () => startLevel(levelIndex + 1) });
     items.push({ label: L('↺ Tekrar oyna', '↺ Play again'), action: () => startLevel(levelIndex) });
     items.push({ label: L('⌂ Ana menü', '⌂ Main menu'), action: showTitle });
-    const story = `<p>${level.doneText || ''}</p>`;
+    // son parkur: bilim insanı sözünü tutar
+    const story = next ? `<p>${level.doneText || ''}</p>`
+      : `<p>${level.doneText || ''}</p><p>${L('Bütün parkurları bitirdiniz! Bilim insanı sözünü tuttu ve dört arkadaşı denize, evlerine geri götürdü. Oynadığın için teşekkürler! 🐠🐡🐟',
+        'You finished every course! The scientist kept the promise and took the four friends back to the sea, to their home. Thanks for playing! 🐠🐡🐟')}</p>`;
     UI.card(next ? L('Bölüm tamamlandı!', 'Level complete!') : L('Tebrikler! 🎉', 'Well done! 🎉'), `${story}
       <div class="stats"><span><span class="ic ic-yem"></span> ${level.foodGot}/${level.food.length}</span>
       <span><span class="ic ic-inci"></span> ${level.pearlsGot.length}/3</span></div>`, items, { onCancel: showTitle });
@@ -244,10 +255,17 @@ const Game = (() => {
       const going = intro.update(dt);
       scene = intro.scene;
       if (!going) {
-        Save.data.seenIntro = true;
-        Save.write();
-        startLevel(nextLevel());
-        scene = level.scene;
+        if (filmLevel !== null) {
+          // film bölümü bitti: kaydet, sıradaki bölümü (ilk parkur) başlat
+          Save.finishLevel(LEVELS[filmLevel].key, 0, []);
+          const next = filmLevel + 1;
+          if (next < LEVELS.length) startLevel(next); else showTitle();
+        } else {
+          Save.data.seenIntro = true;
+          Save.write();
+          startLevel(nextLevel());
+        }
+        scene = state === 'intro' ? intro.scene : level ? level.scene : null;
       }
     } else if (level) {
       if (state === 'play') {

@@ -1,6 +1,7 @@
 'use strict';
 
-// Memo'nun evi macera bölümleri. Her bölüm 3–5 odadan oluşan bir ev parçası; odalar kapı aralıklarıyla bağlı.
+// Bilim insanının test evi: macera bölümleri (parkurlar). Her bölüm 3–5 odadan oluşan bir ev parçası;
+// odalar kapı aralıklarıyla bağlı.
 // Rota, kaplar, yemler ve inciler Adventure'dan gelir; burada odaların görünüşü, eşyalar, süsler ve
 // evin tehlikeleri (kedi, robot süpürge, Elif ile Can, bebek) var.
 const House = (() => {
@@ -347,7 +348,7 @@ const House = (() => {
     high: { bebek: 7.5 },                 // bebek odasında kaplar bu yükseklikten aşağı inmez
     setup, furniture, containerOpts, start, decorate, hazards, hints,
     camBounds: (c) => [0.5, 0.5, -RD / 2 + 0.5, c.X1 - 0.5, RH - 0.5, RD / 2 - 0.5],
-    title: (c) => L(`Memo'nun Evi ${c.n}: ${c.style.name}`, `Memo's Home ${c.n}: ${c.style.name}`),
+    title: (c) => L(`Test Evi ${c.n}: ${c.style.name}`, `Test House ${c.n}: ${c.style.name}`),
     doneText: (c) => L(`Memo ${c.zones.map((t) => NAMES[t]).join(', ')} boyunca yolunu buldu!`,
       `Memo found the way through the ${c.zones.map((t) => NAMES[t]).join(', ')}!`),
   };

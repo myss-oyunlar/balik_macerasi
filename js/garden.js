@@ -1,6 +1,6 @@
 'use strict';
 
-// Bahçe macera bölümleri. Memo borudan inip yağmur fıçısına düşer; çitle çevrili bahçede
+// Bilim insanının test bahçesi: macera bölümleri (parkurlar). Memo borudan inip yağmur fıçısına düşer; çitle çevrili bahçede
 // çit aralarındaki gül kemerli geçitlerden bölge bölge ilerler. Rota, kaplar, yemler ve inciler
 // Adventure'dan gelir; burada bahçenin görünüşü, eşyalar, kaplar, süsler ve tehlikeler
 // (karga, kedi, çim biçme robotu, Elif ile Can, köpek Karabaş) var.
@@ -636,7 +636,7 @@ const Garden = (() => {
     high: { kopek: 7.0 },                 // Karabaş'ın yerinde kaplar bu yükseklikten aşağı inmez
     setup, furniture, containerOpts, buildContainer, start, decorate, hazards, hints,
     camBounds: (c) => [0.5, 0.5, -GD / 2 + 0.5, c.X1 - 0.5, 40, GD / 2 - 0.5],
-    title: (c) => L(`Bahçe ${c.n}: ${c.style.name}`, `The Garden ${c.n}: ${c.style.name}`),
+    title: (c) => L(`Test Bahçesi ${c.n}: ${c.style.name}`, `Test Garden ${c.n}: ${c.style.name}`),
     doneText: (c) => L(`Memo ${c.zones.map((t) => NAMES[t]).join(', ')} boyunca bahçeyi geçti!`,
       `Memo crossed the garden: ${c.zones.map((t) => NAMES[t]).join(', ')}!`),
   };
