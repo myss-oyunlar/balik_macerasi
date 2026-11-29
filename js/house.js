@@ -381,7 +381,18 @@ const House = (() => {
         place(node);
       }
       // yer kalmadıysa çıkış kabını yine de kapının önüne koy (bir önceki kaba göre yükseklik ayarlı)
+      // çıkış kabı uzak kaldıysa araya çıkışa doğru düz bir hatta kaplar girer.
       if (!exited) {
+        for (let k = 0; k < 4; k++) {
+          const cur = route[route.length - 1];
+          const s = Math.max(4.6, Math.min(exitS, cur.surface + 1.3));
+          if (Math.hypot(exitX - cur.x, cur.z) - cur.r - 1.5 <= gapMax(Math.max(0, cur.surface - s))) break;
+          const bx = cur.x + cur.r + 2.4 + 1.5;
+          if (bx > exitX - 3.9) break;
+          const zs = [cur.z * 0.5, 0, 2, -2, 4, -4];
+          const bz = zs.find((z) => free(bx - 2.1, z - 2.1, bx + 2.1, z + 2.1)) ?? zs[0];
+          fixedNode(bx, bz, Math.min(exitS, cur.surface + 1.0), theme, 1.5);
+        }
         const cur = route[route.length - 1];
         fixedNode(exitX, rr(-1, 1), Math.max(4.6, Math.min(exitS, cur.surface + 1.3)), theme, 1.5);
       }
