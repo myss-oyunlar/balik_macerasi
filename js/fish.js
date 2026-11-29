@@ -37,6 +37,14 @@ const Fish = (() => {
       pts.push(new THREE.Vector2(Math.max(0.0005, prof(tt)), (0.5 - tt) * L));
     }
     const g = new THREE.LatheGeometry(pts, 40);
+    // Lathe dış yüzü aşağıdan yukarı sıralı noktalardan üretir; bizimkiler burundan kuyruğa
+    // (yukarıdan aşağı) gittiği için üçgenlerin köşe sırası çevrilir, yoksa yüzler içe bakar.
+    const ix = g.index;
+    for (let i = 0; i < ix.count; i += 3) {
+      const b = ix.getX(i + 1);
+      ix.setX(i + 1, ix.getX(i + 2));
+      ix.setX(i + 2, b);
+    }
     g.rotateX(Math.PI / 2);
     const p = g.attributes.position;
     for (let i = 0; i < p.count; i++) {
