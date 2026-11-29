@@ -1,33 +1,47 @@
 'use strict';
 
 // Oyunun kaydı tarayıcının localStorage'ında durur. Erişilemezse (gizli pencere vb.) oyun kayıtsız çalışır.
+// Bölümler sabit adlarla tutulur: hikâye bölümleri 's1'…'s10', ev macera bölümleri 'h1'…'h9'.
 const Save = (() => {
   const KEY = 'balikMemo.kayit.v1';
-  const fresh = () => ({ unlocked: 1, seenIntro: false, muted: false, levels: {} });
+  const fresh = () => ({ v: 2, seenIntro: false, muted: false, levels: {} });
   let data = fresh();
 
   try {
     const raw = localStorage.getItem(KEY);
-    if (raw) data = Object.assign(fresh(), JSON.parse(raw));
+    if (raw) {
+      const old = JSON.parse(raw);
+      data = Object.assign(fresh(), old);
+      // ilk sürümde bölümler numarayla (1…10) tutuluyordu: hikâye bölümlerine çevir
+      if (!old.v) {
+        const levels = {};
+        for (const k of Object.keys(old.levels || {})) levels[/^\d+$/.test(k) ? 's' + k : k] = old.levels[k];
+        data.levels = levels;
+        data.v = 2;
+        delete data.unlocked;
+      }
+    }
   } catch (e) { /* kayıt okunamadı: yeni oyun */ }
 
   function write() {
     try { localStorage.setItem(KEY, JSON.stringify(data)); } catch (e) { /* yazılamadı: sorun değil */ }
   }
 
+  const keyOf = (id) => (typeof id === 'number' ? 's' + id : id);
+
   // Bir bölümün en iyi sonucu: toplanan yem sayısı ve bulunan incilerin numaraları.
   function levelResult(id) {
-    return data.levels[id] || { done: false, food: 0, pearls: [] };
+    return data.levels[keyOf(id)] || { done: false, food: 0, pearls: [] };
   }
 
   function finishLevel(id, food, pearls) {
-    const old = levelResult(id);
-    data.levels[id] = {
+    const k = keyOf(id);
+    const old = levelResult(k);
+    data.levels[k] = {
       done: true,
       food: Math.max(old.food, food),
       pearls: [...new Set([...old.pearls, ...pearls])],
     };
-    data.unlocked = Math.max(data.unlocked, id + 1);
     write();
   }
 
@@ -40,7 +54,7 @@ const Save = (() => {
 
   return {
     get data() { return data; },
-    get hasProgress() { return data.seenIntro || data.unlocked > 1; },
+    get hasProgress() { return data.seenIntro || Object.keys(data.levels).length > 0; },
     write, levelResult, finishLevel, reset,
   };
 })();

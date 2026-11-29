@@ -315,6 +315,41 @@ body.st-intro #skip { display: block; }
 .card p { font-size: 19px; line-height: 1.4; margin: 8px 0; }
 .card .menu { margin: 16px auto 0; }
 .card .menu button { text-align: center; }
+/* bölüm haritası */
+.card.map { width: min(620px, 94vw); }
+.card.map h3 { margin: 14px 0 6px; font-size: 19px; color: #9fe3ff; text-align: left; }
+.map-name { min-height: 26px; font-size: 18px; font-weight: bold; }
+.map-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 10px; }
+.lvl {
+  position: relative;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  border: 3px solid rgba(255, 255, 255, 0.5);
+  background: rgba(8, 50, 72, 0.8);
+  color: #fff;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  transition: transform 0.12s;
+}
+.lvl .num { font-size: 24px; font-weight: 900; }
+.lvl .pearls { font-size: 11px; color: #ffe9ff; min-height: 13px; }
+.lvl.done { background: #2e7d5b; }
+.lvl.story { border-color: var(--sari); }
+.lvl.next { animation: parla 1.2s ease-in-out infinite; }
+@keyframes parla { 50% { box-shadow: 0 0 0 6px rgba(255, 215, 90, 0.45); } }
+.lvl.sel, .lvl:hover:not(:disabled) { background: var(--turuncu); transform: scale(1.08); border-color: #fff; }
+.lvl:disabled { opacity: 0.45; cursor: default; }
+@media (max-height: 520px) {
+  .map-grid { grid-template-columns: repeat(10, 1fr); gap: 6px; }
+  .lvl .num { font-size: 16px; }
+  .lvl .pearls { font-size: 8px; }
+  .card.map { width: min(720px, 96vw); }
+}
+
 .stats { display: flex; justify-content: center; gap: 26px; font-size: 26px; font-weight: bold; margin: 12px 0; }
 
 /* yatay telefon: başlık ekranı tek sütun, kaydırılabilir */

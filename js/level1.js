@@ -216,6 +216,7 @@ const Level1 = (() => {
     g.add(bang);
 
     let t = 0;
+    g.userData.head = headPivot;     // şapka takmak için
     g.userData.animate = (dt, awake, swipe) => {
       t += dt;
       body.scale.y = 1.05 + Math.sin(t * 1.6) * 0.03 * (1 - awake);
@@ -875,5 +876,5 @@ const Level1 = (() => {
     return st;
   }
 
-  return { create, buildRoom };
+  return { create, buildRoom, cat };
 })();

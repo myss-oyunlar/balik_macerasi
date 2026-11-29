@@ -88,6 +88,9 @@ const UI = (() => {
   function select(i) {
     sel = i;
     menuButtons.forEach((b, j) => b.classList.toggle('sel', j === sel));
+    if (menuOpts && menuOpts.onSelect) menuOpts.onSelect(sel);
+    // uzun listede seçili düğme ekranda kalsın (kolla/klavyeyle gezerken)
+    if (menuButtons[sel]) menuButtons[sel].scrollIntoView({ block: 'nearest' });
   }
   function moveSel(d) {
     if (!menuButtons.length) return;
@@ -131,6 +134,41 @@ const UI = (() => {
     bindMenu($('card-menu'), items, opts);
   }
 
+  // Bölüm haritası. worlds: [{name, levels: [{n, name, story, done, pearls, open, next, pick}]}]
+  function levelMap(worlds, onBack) {
+    const COLS = 5;
+    let html = '<div class="card map"><h2>Bölümler</h2><div id="map-name" class="map-name"></div>';
+    for (const w of worlds) {
+      html += `<h3>${w.name}</h3><div class="map-grid">`;
+      for (const l of w.levels) html += `<button class="lvl${l.done ? ' done' : ''}${l.next ? ' next' : ''}${l.story ? ' story' : ''}" ${l.open ? '' : 'disabled'} data-n="${l.n}">
+        <span class="num">${l.open ? l.n : '🔒'}</span><span class="pearls">${l.done ? '◉'.repeat(l.pearls) + '○'.repeat(3 - l.pearls) : ''}</span></button>`;
+      html += '</div>';
+    }
+    html += '<div class="menu" id="map-menu"></div></div>';
+    showScreen(html, { dim: true });
+    const all = worlds.flatMap((w) => w.levels);
+    menuButtons = [];
+    // yatay telefonda ızgara 10 sütun: yukarı/aşağı tuşu bir satır atlasın
+    const grid = screen.querySelector('.map-grid');
+    const cols = grid ? getComputedStyle(grid).gridTemplateColumns.split(' ').length : COLS;
+    menuOpts = { onCancel: onBack, cols, onSelect: (i) => {
+      const l = all[i];
+      $('map-name').textContent = l ? `${l.n}. ${l.name}${l.story ? '  ★ hikâye' : ''}` : '';
+    } };
+    screen.querySelectorAll('.lvl').forEach((b, i) => {
+      b.addEventListener('click', () => { if (!b.disabled) { Sound.unlock(); Sound.play('ui'); all[i].pick(); } });
+      b.addEventListener('pointerenter', () => { if (!b.disabled) select(menuButtons.indexOf(b)); });
+      menuButtons.push(b);
+    });
+    const back = document.createElement('button');
+    back.textContent = '← Geri';
+    back.addEventListener('click', () => { Sound.play('ui'); onBack(); });
+    $('map-menu').appendChild(back);
+    menuButtons.push(back);
+    const start = all.findIndex((l) => l.next);
+    select(start >= 0 ? start : 0);
+  }
+
   function markDevice() {
     const c = $('controls');
     if (c) c.className = 'controls active-' + (Input.device === 'touch' ? 'touch' : Input.device);
@@ -139,8 +177,12 @@ const UI = (() => {
   // Menülerde klavye ve kol ile gezinme.
   function update(dt, skipMenu = false) {
     if (menuButtons.length && !skipMenu) {
-      if (Input.pressed.fwd) moveSel(-1);
-      if (Input.pressed.back) moveSel(1);
+      // ızgara menüde (bölüm haritası) yukarı/aşağı bir satır, sağ/sol bir bölüm
+      const cols = (menuOpts && menuOpts.cols) || 1;
+      if (Input.pressed.fwd) moveSel(-cols);
+      if (Input.pressed.back) moveSel(cols);
+      if (cols > 1 && Input.pressed.left) moveSel(-1);
+      if (cols > 1 && Input.pressed.right) moveSel(1);
       if ((Input.pressed.confirm || Input.pressed.jump) && sel >= 0) menuButtons[sel].click();
       else if (Input.pressed.cancel && menuOpts && menuOpts.onCancel) { Sound.play('ui'); menuOpts.onCancel(); }
     }
@@ -220,7 +262,7 @@ const UI = (() => {
   $('caption').addEventListener('touchstart', (e) => { e.preventDefault(); Input.tap('confirm'); }, { passive: false });
 
   return {
-    setState, title, card, hideScreen, update, caption, hint, refreshHint, toast, fade,
+    setState, title, card, levelMap, hideScreen, update, caption, hint, refreshHint, toast, fade,
     team, counts, dry, markDevice, loaded, fill,
     get menuOpen() { return menuButtons.length > 0; },
   };

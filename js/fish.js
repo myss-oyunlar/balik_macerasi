@@ -356,9 +356,152 @@ const Fish = (() => {
         body.scale.setScalar(1 + puff * 0.75);
         parts.spikes.scale.setScalar(0.001 + puff);
       }
+      // pelerin dalgalanır
+      for (const c of capes) c.rotation.x = 0.35 + Math.sin(t * 6) * 0.12 + Math.min(s, 8) * 0.06;
     }
 
-    return { kind, root, body, update, uniforms: u, length: L, get puff() { return puff; } };
+    // Kıyafetlerin takılacağı yerler (balığın kendi koordinatlarında)
+    const capes = [];
+    const anchors = {
+      L, sqX, sqY, zAt, prof,
+      head: new THREE.Vector3(0, prof(0.15) * sqY * (kind === 'zipir' ? 0.95 : 1.0), zAt(0.15)),
+      eyeT, eyeUp, eyeR,
+      eye: (side) => kind === 'zipir'
+        ? new THREE.Vector3(side * 0.07, prof(eyeT) * sqY * 0.95 + eyeR * 0.3, zAt(eyeT))
+        : new THREE.Vector3(side * prof(eyeT) * sqX * 0.86, prof(eyeT) * sqY * eyeUp, zAt(eyeT)),
+    };
+    return { kind, root, body, update, uniforms: u, length: L, anchors, capes, get puff() { return puff; } };
+  }
+
+  // ---------- kıyafetler ----------
+  // outfit: { hat, glasses, eyepatch, scarf, shirt, bowtie, cape, mask, lei } — her biri renk ya da tür.
+  function dress(f, o = {}) {
+    const A = f.anchors, g = new THREE.Group();
+    f.body.add(g);
+    const std = (c, extra) => Art.std(c, Object.assign({ rough: 0.6 }, extra || {}));
+    const add = (geo, mat, x, y, z, rx = 0, ry = 0, rz = 0) => {
+      const m = new THREE.Mesh(geo, mat);
+      m.position.set(x, y, z); m.rotation.set(rx, ry, rz);
+      m.castShadow = true;
+      g.add(m);
+      return m;
+    };
+    const hd = A.head, hz = hd.z, hy = hd.y;
+    const neckT = 0.3, nz = A.zAt(neckT), nr = A.prof(neckT);
+    // gövdeyi saran bir kumaş şerit (tişört, yelek, atkı)
+    const band = (t0, t1, color, k = 1.08) => {
+      const pts = [];
+      for (let i = 0; i <= 10; i++) { const t = t0 + (t1 - t0) * i / 10; pts.push(new THREE.Vector2(A.prof(t) * k, (0.5 - t) * A.L)); }
+      const geo = new THREE.LatheGeometry(pts, 32);
+      geo.rotateX(Math.PI / 2);
+      geo.scale(A.sqX, A.sqY, 1);
+      return add(geo, std(color, { side: THREE.DoubleSide }), 0, 0, 0);
+    };
+
+    if (o.shirt) band(0.27, 0.62, o.shirt, 1.07);
+    if (o.scarf) {
+      band(neckT - 0.035, neckT + 0.035, o.scarf, 1.18);
+      add(new THREE.BoxGeometry(0.06, 0.22, 0.09), std(o.scarf), nr * A.sqX * 0.9, -0.05, nz - 0.05, 0, 0, 0.3);
+    }
+    if (o.lei) {
+      const geo = new THREE.SphereGeometry(0.045, 8, 6);
+      for (let i = 0; i < 16; i++) {
+        const a = i / 16 * Math.PI * 2;
+        add(geo, std(['#ff5f8f', '#ffd23f', '#ffffff', '#ff8a3d'][i % 4]), Math.sin(a) * nr * A.sqX * 1.15, -Math.cos(a) * nr * A.sqY * 1.15, nz);
+      }
+    }
+    if (o.bowtie) {
+      const m = std(o.bowtie);
+      const y = -A.prof(0.22) * A.sqY * 0.85, z = A.zAt(0.22);
+      for (const s of [-1, 1]) add(new THREE.ConeGeometry(0.06, 0.12, 4), m, s * 0.06, y, z, 0, 0, s * Math.PI / 2);
+      add(new THREE.SphereGeometry(0.03, 8, 6), m, 0, y, z);
+    }
+    if (o.cape) {
+      const piv = new THREE.Group();
+      piv.position.set(0, A.prof(neckT) * A.sqY * 0.9, nz);
+      g.add(piv);
+      const geo = new THREE.PlaneGeometry(0.42, 0.5, 4, 6);
+      geo.translate(0, -0.25, 0);
+      const cape = new THREE.Mesh(geo, std(o.cape, { side: THREE.DoubleSide }));
+      cape.rotation.x = Math.PI / 2;
+      piv.add(cape);
+      f.capes.push(piv);
+    }
+    for (const side of [-1, 1]) {
+      const e = A.eye(side);
+      if (o.glasses === 'sun') {
+        add(new THREE.CylinderGeometry(A.eyeR * 1.25, A.eyeR * 1.25, 0.02, 20), std(0x111111, { rough: 0.1, metal: 0.6 }), e.x + side * A.eyeR * 0.6, e.y, e.z + 0.01, 0, 0, Math.PI / 2);
+      } else if (o.glasses === 'round') {
+        add(new THREE.TorusGeometry(A.eyeR * 1.2, 0.012, 6, 20), std(0x333333, { metal: 0.6 }), e.x + side * A.eyeR * 0.55, e.y, e.z, 0, Math.PI / 2, 0);
+      }
+      if (o.mask) add(new THREE.CylinderGeometry(A.eyeR * 1.45, A.eyeR * 1.45, 0.02, 20), std(o.mask), e.x + side * A.eyeR * 0.3, e.y, e.z, 0, 0, Math.PI / 2);
+      if (o.eyepatch && side > 0) add(new THREE.CylinderGeometry(A.eyeR * 1.15, A.eyeR * 1.15, 0.02, 16), std(0x111111), e.x + A.eyeR * 0.75, e.y, e.z, 0, 0, Math.PI / 2);
+    }
+    if (o.glasses === 'sun' || o.glasses === 'round') add(new THREE.BoxGeometry(0.02, 0.02, 0.06), std(0x222222), 0, A.eye(1).y + 0.04, A.eye(1).z + 0.04);
+    if (o.mask) band(A.eyeT - 0.03, A.eyeT + 0.03, o.mask, 1.06);
+    if (o.eyepatch) band(A.eyeT - 0.012, A.eyeT + 0.012, 0x111111, 1.05);
+
+    if (o.hat) {
+      const hat = makeHat(o.hat, hy);
+      hat.position.set(0, hy, hz);
+      g.add(hat);
+    }
+    return g;
+  }
+
+  // Şapka: balığın baş ölçüsünde kurulur (baş yarıçapı ~0.12); insanlar için ölçeklenir.
+  // hy: başın tepesinin gövde ortasına uzaklığı (astronot kaskı başı ortalasın diye).
+  function makeHat(type, hy = 0.25) {
+    const hat = new THREE.Group();
+    const std = (c, extra) => Art.std(c, Object.assign({ rough: 0.6 }, extra || {}));
+    const H = (geo, mat, x, y, z, rx = 0, ry = 0, rz = 0) => {
+      const m = new THREE.Mesh(geo, mat);
+      m.position.set(x, y, z); m.rotation.set(rx, ry, rz);
+      m.castShadow = true;
+      hat.add(m);
+      return m;
+    };
+    const o = { hat: type };
+    if (o.hat === 'party') {
+      const tex = Art.canvasTex(64, 64, (c, w, h) => { for (let i = 0; i < 8; i++) { c.fillStyle = i % 2 ? '#ffd23f' : '#ff4f9a'; c.fillRect(0, i * 8, w, 8); } });
+      H(new THREE.ConeGeometry(0.11, 0.3, 18), new THREE.MeshStandardMaterial({ map: tex, roughness: 0.6 }), 0, 0.14, 0, -0.2);
+      H(new THREE.SphereGeometry(0.04, 10, 8), std(0x5ad1ff), 0, 0.3, -0.06);
+    } else if (o.hat === 'pirate') {
+      const black = std(0x1a1a1a);
+      const tri = H(new THREE.CylinderGeometry(0.2, 0.2, 0.12, 3, 1), black, 0, 0.06, -0.02, 0, Math.PI, 0);
+      tri.scale.set(1, 1, 0.6);
+      H(new THREE.SphereGeometry(0.03, 8, 6), std(0xffffff), 0, 0.07, 0.1);
+    } else if (o.hat === 'beanie') {
+      H(new THREE.SphereGeometry(0.13, 18, 12, 0, Math.PI * 2, 0, Math.PI / 2), std(0xd84343, { rough: 0.95 }), 0, 0, 0);
+      H(new THREE.TorusGeometry(0.125, 0.025, 8, 20), std(0xffffff, { rough: 0.95 }), 0, 0.01, 0, Math.PI / 2);
+      H(new THREE.SphereGeometry(0.045, 10, 8), std(0xffffff, { rough: 1 }), 0, 0.14, 0);
+    } else if (o.hat === 'cowboy') {
+      const brown = std(0x8a5a2b);
+      H(new THREE.CylinderGeometry(0.24, 0.24, 0.02, 24), brown, 0, 0.02, 0);
+      H(new THREE.CylinderGeometry(0.1, 0.12, 0.13, 18), brown, 0, 0.09, 0);
+      H(new THREE.TorusGeometry(0.11, 0.012, 6, 18), std(0x3a2010), 0, 0.05, 0, Math.PI / 2);
+    } else if (o.hat === 'crown') {
+      const gold = std(0xffc83a, { metal: 0.9, rough: 0.25 });
+      H(new THREE.CylinderGeometry(0.1, 0.1, 0.07, 20, 1, true), Object.assign(gold.clone(), { side: THREE.DoubleSide }), 0, 0.04, 0);
+      for (let i = 0; i < 5; i++) { const a = i / 5 * Math.PI * 2; H(new THREE.ConeGeometry(0.025, 0.07, 6), gold, Math.cos(a) * 0.1, 0.1, Math.sin(a) * 0.1); }
+      H(new THREE.SphereGeometry(0.025, 8, 6), std(0xe53935, { rough: 0.1 }), 0, 0.04, 0.1);
+    } else if (o.hat === 'cap') {
+      H(new THREE.SphereGeometry(0.12, 18, 12, 0, Math.PI * 2, 0, Math.PI / 2), std(0x1e88e5), 0, 0, 0);
+      H(new THREE.BoxGeometry(0.16, 0.015, 0.14), std(0x1565c0), 0, 0.01, 0.12);
+    } else if (o.hat === 'helmet') {
+      // astronot kaskı: başın etrafında cam fanus
+      H(new THREE.SphereGeometry(0.33, 24, 18), Art.glass(0xdff6ff, 0.18), 0, -hy + 0.03, -0.04);
+      H(new THREE.TorusGeometry(0.27, 0.035, 8, 24), std(0xeeeeee, { metal: 0.5, rough: 0.3 }), 0, -hy + 0.03, -0.2);
+      H(new THREE.CylinderGeometry(0.015, 0.015, 0.15, 6), std(0xbbbbbb), 0.05, 0.25, -0.1);
+      H(new THREE.SphereGeometry(0.03, 8, 6), new THREE.MeshBasicMaterial({ color: 0xff4040 }), 0.05, 0.33, -0.1);
+    } else if (o.hat === 'sunhat') {
+      const straw = std(0xe8c98a, { rough: 0.9 });
+      H(new THREE.CylinderGeometry(0.26, 0.26, 0.015, 24), straw, 0, 0.02, 0);
+      H(new THREE.SphereGeometry(0.11, 16, 10, 0, Math.PI * 2, 0, Math.PI / 2), straw, 0, 0.02, 0);
+      H(new THREE.TorusGeometry(0.11, 0.014, 6, 18), std(0xff5f8f), 0, 0.04, 0, Math.PI / 2);
+    }
+    if (o.hat === 'pirate' || o.hat === 'cowboy' || o.hat === 'sunhat') hat.rotation.x = -0.15;
+    return hat;
   }
 
   // HUD için balık portreleri (bir kere çizilir).
@@ -400,5 +543,5 @@ const Fish = (() => {
     rt.dispose();
   }
 
-  return { KINDS, create, makePortraits, portraits };
+  return { KINDS, create, dress, makeHat, makePortraits, portraits };
 })();

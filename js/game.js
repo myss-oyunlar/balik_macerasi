@@ -6,18 +6,39 @@ const Game = (() => {
   const renderer = Art.makeRenderer(canvas);
   const camera = new THREE.PerspectiveCamera(60, 1, 0.1, 600);
 
+  // Bölümler dünyalara ayrılır. key kayıttaki adıdır; story: hikâye bölümü (önceki hikâye bölümü
+  // bitince açılır, aradaki macera bölümleri atlanabilir).
+  const HOME = 'Memo\'nun Evi', TRIP = 'Yolculuk';
   const LEVELS = [
-    { id: 1, name: 'Memo\'nun Evi', make: (ctx) => Level1.create(ctx) },
-    { id: 2, name: 'Boru Kaydırağı', make: (ctx) => Level2.create(ctx) },
-    { id: 3, name: 'Bahçe', make: (ctx) => Level3.create(ctx) },
-    { id: 4, name: 'Pofi\'nin Evi', make: (ctx) => Level4.create(ctx) },
-    { id: 5, name: 'Yağmurlu Çatılar', make: (ctx) => Level5.create(ctx) },
-    { id: 6, name: 'Lokanta Mutfağı', make: (ctx) => Level6.create(ctx) },
-    { id: 7, name: 'Dört Akvaryum', make: (ctx) => Level7.create(ctx) },
-    { id: 8, name: 'Kanalizasyon', make: (ctx) => Level8.create(ctx) },
-    { id: 9, name: 'Nehir', make: (ctx) => Level9.create(ctx) },
-    { id: 10, name: 'Deniz', make: (ctx) => Level10.create(ctx) },
+    ...House.PLAN.map((rooms, i) => ({
+      key: 'h' + (i + 1), world: HOME,
+      name: rooms.map((t) => House.NAMES[t]).join(', '),
+      make: (ctx) => House.create(ctx, i + 1),
+    })),
+    { key: 's1', world: HOME, story: true, name: 'Pencereden Kaçış', make: (ctx) => Level1.create(ctx) },
+    { key: 's2', world: TRIP, story: true, name: 'Boru Kaydırağı', make: (ctx) => Level2.create(ctx) },
+    { key: 's3', world: TRIP, story: true, name: 'Bahçe', make: (ctx) => Level3.create(ctx) },
+    { key: 's4', world: TRIP, story: true, name: 'Pofi\'nin Evi', make: (ctx) => Level4.create(ctx) },
+    { key: 's5', world: TRIP, story: true, name: 'Yağmurlu Çatılar', make: (ctx) => Level5.create(ctx) },
+    { key: 's6', world: TRIP, story: true, name: 'Lokanta Mutfağı', make: (ctx) => Level6.create(ctx) },
+    { key: 's7', world: TRIP, story: true, name: 'Dört Akvaryum', make: (ctx) => Level7.create(ctx) },
+    { key: 's8', world: TRIP, story: true, name: 'Kanalizasyon', make: (ctx) => Level8.create(ctx) },
+    { key: 's9', world: TRIP, story: true, name: 'Nehir', make: (ctx) => Level9.create(ctx) },
+    { key: 's10', world: TRIP, story: true, name: 'Deniz', make: (ctx) => Level10.create(ctx) },
   ];
+  const isDone = (i) => Save.levelResult(LEVELS[i].key).done;
+  // Bir bölüm açık mı: ilk bölüm, öncekini bitirmişse ya da hikâye bölümüyse önceki hikâye bölümünü bitirmişse.
+  function isOpen(i) {
+    if (i === 0 || isDone(i - 1) || isDone(i)) return true;
+    if (!LEVELS[i].story) return false;
+    for (let j = i - 1; j >= 0; j--) if (LEVELS[j].story) return isDone(j);
+    return false;
+  }
+  // "Devam et": sıradaki bitirilmemiş açık bölüm
+  function nextLevel() {
+    const i = LEVELS.findIndex((L, j) => !isDone(j) && isOpen(j));
+    return i < 0 ? LEVELS.length - 1 : i;
+  }
 
   // Sahne değişince eski geometri ve malzemeleri bırak (dokular paylaşıldığı için kalır).
   function dispose(scene) {
@@ -84,7 +105,7 @@ const Game = (() => {
     if (!Save.hasProgress) {
       items.push({ label: '▶ Oyna', action: startIntro });
     } else {
-      items.push({ label: '▶ Devam et', action: () => startLevel(Math.min(Save.data.unlocked, LEVELS.length) - 1) });
+      items.push({ label: '▶ Devam et', action: () => startLevel(nextLevel()) });
       items.push({ label: 'Bölüm seç', action: showLevelSelect });
       items.push({ label: 'Hikâyeyi izle', action: startIntro });
     }
@@ -94,18 +115,17 @@ const Game = (() => {
   }
   const soundLabel = () => (Sound.muted ? '🔇 Ses: Kapalı' : '🔊 Ses: Açık');
 
+  // Bölüm haritası: dünyalara göre numaralı yuvarlaklar.
   function showLevelSelect() {
-    const items = LEVELS.map((L, i) => {
-      const r = Save.levelResult(L.id);
-      const locked = L.id > Save.data.unlocked;
-      return {
-        label: `${L.id}. ${L.name}${locked ? '  🔒' : r.done ? `  ✔  ${'◉'.repeat(r.pearls.length)}${'○'.repeat(3 - r.pearls.length)}` : ''}`,
-        disabled: locked,
-        action: () => startLevel(i),
-      };
+    const next = nextLevel();
+    const worlds = [];
+    LEVELS.forEach((L, i) => {
+      let w = worlds.find((x) => x.name === L.world);
+      if (!w) { w = { name: L.world, levels: [] }; worlds.push(w); }
+      const r = Save.levelResult(L.key);
+      w.levels.push({ n: i + 1, name: L.name, story: !!L.story, done: r.done, pearls: r.pearls.length, open: isOpen(i), next: i === next, pick: () => startLevel(i) });
     });
-    items.push({ label: '← Geri', action: showTitle });
-    UI.card('Bölüm seç', '<p>◉ bulunan inciler</p>', items, { onCancel: showTitle });
+    UI.levelMap(worlds, showTitle);
   }
 
   function confirmReset() {
@@ -142,7 +162,7 @@ const Game = (() => {
     state = 'pause';
     UI.setState('pause');
     UI.hint(null);
-    UI.card('Durdu', `<p>${LEVELS[levelIndex].name}</p>`, [
+    UI.card('Durdu', `<p>${levelIndex + 1}. ${LEVELS[levelIndex].name}</p>`, [
       { label: '▶ Devam et', action: resume },
       { label: '↺ Bölümü baştan başlat', action: () => startLevel(levelIndex) },
       { label: soundLabel(), action: () => { Sound.setMuted(!Sound.muted); pause(); } },
@@ -158,19 +178,17 @@ const Game = (() => {
   function showDone() {
     doneShown = true;
     const L = LEVELS[levelIndex];
-    Save.finishLevel(L.id, level.foodGot, level.pearlsGot);
+    Save.finishLevel(L.key, level.foodGot, level.pearlsGot);
     state = 'done';
     UI.setState('done');
     UI.hint(null);
     const next = LEVELS[levelIndex + 1];
     const items = [];
-    if (next) items.push({ label: `▶ ${next.id}. ${next.name}`, action: () => startLevel(levelIndex + 1) });
+    if (next) items.push({ label: `▶ ${levelIndex + 2}. ${next.name}`, action: () => startLevel(levelIndex + 1) });
     items.push({ label: '↺ Tekrar oyna', action: () => startLevel(levelIndex) });
     items.push({ label: '⌂ Ana menü', action: showTitle });
-    const story = next
-      ? '<p>Memo pencereden kaçtı ve yağmur borusuna atladı!</p>'
-      : '<p>Memo bahçeye çıktı! Sırada Pofi\'yi bulmak var…</p><p><b>Devamı yakında!</b></p>';
-    UI.card('Bölüm tamamlandı!', `${story}
+    const story = `<p>${level.doneText || ''}</p>`;
+    UI.card(next ? 'Bölüm tamamlandı!' : 'Tebrikler! 🎉', `${story}
       <div class="stats"><span><span class="ic ic-yem"></span> ${level.foodGot}/${level.food.length}</span>
       <span><span class="ic ic-inci"></span> ${level.pearlsGot.length}/3</span></div>`, items, { onCancel: showTitle });
   }
@@ -223,13 +241,19 @@ const Game = (() => {
       if (!going) {
         Save.data.seenIntro = true;
         Save.write();
-        startLevel(0);
+        startLevel(nextLevel());
         scene = level.scene;
       }
     } else if (level) {
       if (state === 'play') {
         level.update(dt);
-        if (level.state === 'done' && level.timer > 1.3 && !doneShown) showDone();
+        if (level.state === 'done' && !doneShown) {
+          // bazı bölümler kart göstermeden bir sonrakine geçer (ör. kararmadan sonra tuvalet)
+          if (level.autoNext) {
+            Save.finishLevel(LEVELS[levelIndex].key, level.foodGot, level.pearlsGot);
+            startLevel(levelIndex + 1);
+          } else if (level.timer > 1.3) showDone();
+        }
       }
       scene = level.scene;
     }
