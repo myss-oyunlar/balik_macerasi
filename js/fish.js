@@ -245,9 +245,11 @@ const Fish = (() => {
     }
 
     // gövde
-    const bodyMat = bendMat(new THREE.MeshStandardMaterial({
+    // ıslak, hafif parlak pul görünümü
+    const bodyMat = bendMat(new THREE.MeshPhysicalMaterial({
       map: bodyTex(kind), roughness: kind === 'kanat' ? 0.3 : 0.45, metalness: kind === 'kanat' ? 0.35 : 0.05,
-      envMap: Art.env, envMapIntensity: 0.9,
+      clearcoat: 0.7, clearcoatRoughness: 0.25, sheen: 0.4, sheenColor: 0xffffff, sheenRoughness: 0.5,
+      envMap: Art.env, envMapIntensity: 1.0,
     }), u, zHead, L);
     const bodyMesh = new THREE.Mesh(bodyGeo(L, prof, sqX, sqY, flat), bodyMat);
     bodyMesh.castShadow = true;

@@ -32,6 +32,14 @@ canvas#game {
 
 button { font-family: var(--yazi); }
 
+/* kenarlarda hafif kararma: görüntüye sinema havası verir */
+#vignette {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  background: radial-gradient(ellipse at center, rgba(0, 0, 0, 0) 58%, rgba(0, 10, 20, 0.32) 100%);
+}
+
 /* ---------- Oyun bilgileri ---------- */
 #hud { position: fixed; inset: 0; pointer-events: none; display: none; }
 body.st-play #hud { display: block; }

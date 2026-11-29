@@ -284,6 +284,14 @@ const Level1 = (() => {
     const tankLight = new THREE.PointLight(0x7fe0ff, 60, 14, 1.8);
     tankLight.position.set(-26, 16, -19);
     scene.add(tankLight);
+    // ışık haleleri, pencereden giren gün ışığı huzmesi ve havadaki toz
+    Art.lampGlow(scene, -26, 16.3, 14, { size: 7, opacity: 0.55 });
+    Art.lampGlow(scene, 0, 25.8, 0, { size: 6, opacity: 0.45 });
+    const shaft = Art.lightShaft(4.5, 9, 34, { color: 0xdbe8ff, strength: 0.13 });
+    shaft.position.set(35.5, 22, 0);
+    shaft.rotation.z = -0.95;
+    scene.add(shaft);
+    updates.push(Art.dust(scene, [-34, 1, -22, 34, 28, 22], 260).userData.update);
 
     // zemin, duvarlar, tavan
     const floorMat = Art.std(0xffffff, { map: floorTex(), rough: 0.55 });

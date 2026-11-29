@@ -8,7 +8,9 @@ const Art = (() => {
 
   function makeRenderer(canvas) {
     renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
-    renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 1.75));
+    // dokunmatik cihazlarda biraz daha düşük çözünürlük: telefon ısınmasın, takılmasın
+    const touch = matchMedia('(pointer: coarse)').matches;
+    renderer.setPixelRatio(Math.min(devicePixelRatio || 1, touch ? 1.6 : 2));
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
     renderer.toneMappingExposure = 1.05;
     renderer.shadowMap.enabled = true;
@@ -348,6 +350,24 @@ const Art = (() => {
     return pts;
   }
 
+  // Lambaların etrafındaki parlama halesi (ucuz bir "ışıma" etkisi).
+  function lampGlow(scene, x, y, z, { color = 0xffd9a0, size = 5, opacity = 0.5 } = {}) {
+    const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: glow(), color, transparent: true, opacity, depthWrite: false, blending: THREE.AdditiveBlending, fog: false }));
+    s.position.set(x, y, z);
+    s.scale.setScalar(size);
+    s.renderOrder = 5;
+    scene.add(s);
+    return s;
+  }
+
+  // Odada süzülen toz zerrecikleri.
+  function dust(scene, box, count = 220) {
+    const m = motes(box, count, 0xfff0d0, 0.09);
+    m.material.opacity = 0.35;
+    scene.add(m);
+    return m;
+  }
+
   // Su yüzeyinden aşağı inen ışık hüzmeleri.
   function lightShaft(rTop, rBottom, h, { color = 0xcff6ff, strength = 0.22 } = {}) {
     const g = new THREE.CylinderGeometry(rTop, rBottom, h, 28, 1, true);
@@ -471,7 +491,7 @@ const Art = (() => {
 
   return {
     time, makeRenderer, canvasTex, glow, sandTex, std, glass, caustics, sway,
-    waterSurface, rectWater, circleWater, waterVolumeMaterial, bubbles, motes, lightShaft,
+    waterSurface, rectWater, circleWater, waterVolumeMaterial, bubbles, motes, lightShaft, lampGlow, dust,
     food, pearl, trajectory, roundBox, update, forgetWater, rnd,
     get env() { return envTex; },
     get renderer() { return renderer; },
