@@ -2,11 +2,14 @@
 
 // Açılış hikâyesi: resifte dört arkadaş, dalgıç, kutu, hayvan dükkânı ve Memo'nun yeni evi.
 // Her "çekim" kendi sahnesini kurar; Memo yazılarla anlatır.
+// Film gerçek zamanla akar (balıklar yüzer, kamera kayar); yazılar ise dokununca ilerler.
+// Bir yazının olayı (ör. ağın balıkları yakalaması) bitmeden bir sonraki yazı gelmez.
 const Intro = (() => {
   const rnd = Art.rnd;
   const ease = (t) => t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
   const lerp = THREE.MathUtils.lerp;
   const sat = (t) => Math.min(1, Math.max(0, t));
+  const V = THREE.Vector3;
 
   // ---------- dalgıç ----------
   function diver() {
@@ -71,6 +74,7 @@ const Intro = (() => {
       legs.push(l);
     }
     g.traverse((o) => { if (o.isMesh) o.castShadow = true; });
+    g.rotation.order = 'YXZ';
     g.userData = { arms, legs, head };
     return g;
   }
@@ -98,20 +102,22 @@ const Intro = (() => {
     const bag = new THREE.Mesh(bagGeo, new THREE.MeshStandardMaterial({ map: tex, transparent: true, alphaTest: 0.3, side: THREE.DoubleSide, roughness: 0.9 }));
     bag.scale.z = -1;
     g.add(bag);
-    g.userData.inside = (i) => new THREE.Vector3(Math.cos(i * 1.7) * 0.4, Math.sin(i * 2.3) * 0.35, 1.0 + (i % 2) * 0.4);
+    g.userData.inside = (i) => new V(Math.cos(i * 1.7) * 0.4, Math.sin(i * 2.3) * 0.35, 1.0 + (i % 2) * 0.4);
     return g;
   }
 
   // ---------- çekimler ----------
+  // Her çekim: captions [{who, text, after, ready?}], update(rt, dt, ev, dis), done(rt, ev, dis).
+  // ev[i]: i. yazının çıktığı an, dis[i]: dokunup geçildiği an (gerçek zaman, saniye).
+  // since(a, rt): a anından beri geçen süre (a yoksa -1).
+  const since = (a, rt) => (a === undefined ? -1 : rt - a);
+
   function shotReef(ctx) {
     const scene = new THREE.Scene();
     const reef = Reef.build(scene);
-    const fish = ['memo', 'pofi', 'kanat', 'zipir'].map((k) => {
-      const f = Fish.create(k);
-      scene.add(f.root);
-      return f;
-    });
-    const offs = [new THREE.Vector3(0, 0, 0), new THREE.Vector3(-0.4, 0.5, 1.5), new THREE.Vector3(0.3, 0.7, -1.4), new THREE.Vector3(-0.8, -0.4, 2.8)];
+    const fish = ['memo', 'pofi', 'kanat', 'zipir'].map((k) => { const f = Fish.create(k); scene.add(f.root); return f; });
+    // grup içindeki yerler: [yan, yukarı, ileri]
+    const offs = [[0, 0, 0], [1.5, 0.5, -0.4], [-1.4, 0.7, 0.3], [2.8, -0.4, -0.9]];
     const d = diver();
     d.scale.setScalar(1.5);
     d.visible = false;
@@ -121,107 +127,119 @@ const Intro = (() => {
     scene.add(n);
     const caught = [false, false, false, false];
     const bub = Art.bubbles([{ x: 0, y: 0, z: 0, top: 13, spread: 0.1 }], 40, 0.25);
+    bub.visible = false;
     scene.add(bub);
-    const regPos = new THREE.Vector3();
-    bub.userData.emitter = null;
-
+    const C = new V(0, 3.6, -1.5), R = 7;
+    let ang = -2.2, swim = 1;
     const cam = ctx.camera;
+
+
     return {
       scene,
-      dur: 36,
-      music: (t) => (t < 21 ? 'reef' : 'sad'),
+      music: (rt, ev) => (ev[6] === undefined ? 'reef' : 'sad'),
       captions: [
-        [0.6, 'Memo', 'Merhaba! Ben Memo. Bir palyaço balığıyım.'],
-        [4.6, 'Memo', 'Bunlar da benim en iyi arkadaşlarım.'],
-        [8.2, 'Memo', 'Bu Pofi. Balon balığı. Korkunca kocaman şişer!'],
-        [11.8, 'Memo', 'Bu Kanat. Uçan balık. Sudan fırlayıp süzülebilir!'],
-        [15.4, 'Memo', 'Bu da Zıpır. Çamur zıplayanı. Karada bile yürüyebilir!'],
-        [18.8, 'Memo', 'Her gün birlikte yüzer, birlikte oynardık…'],
-        [22.0, 'Memo', 'Ama bir gün…'],
-        [25.0, 'Memo', 'Yukarıdan kocaman biri geldi!'],
-        [29.2, 'Memo', 'Bizi ağıyla yakaladı!'],
+        { who: 'Memo', text: 'Merhaba! Ben Memo. Bir palyaço balığıyım.', after: 0.8 },
+        { who: 'Memo', text: 'Bunlar da benim en iyi arkadaşlarım.', after: 0.8 },
+        { who: 'Memo', text: 'Bu Pofi. Balon balığı. Korkunca kocaman şişer!', after: 0.6 },
+        { who: 'Memo', text: 'Bu Kanat. Uçan balık. Sudan fırlayıp süzülebilir!', after: 0.6 },
+        { who: 'Memo', text: 'Bu da Zıpır. Çamur zıplayanı. Karada bile yürüyebilir!', after: 0.6 },
+        { who: 'Memo', text: 'Her gün birlikte yüzer, birlikte oynardık…', after: 0.8 },
+        { who: 'Memo', text: 'Ama bir gün…', after: 1.2 },
+        // dalgıç iyice inmeden bir sonraki yazı gelmesin
+        { who: 'Memo', text: 'Yukarıdan kocaman biri geldi!', after: 0.3, ready: (rt, ev) => since(ev[6], rt) > 3.8 },
+        // ağ hepsini yakalamadan gelmesin
+        { who: 'Memo', text: 'Bizi ağıyla yakaladı!', after: 0.2, ready: () => caught.every(Boolean) },
       ],
-      update(t, dt) {
+      // son yazıdan sonra ağ yukarı çekilir, sonra çekim biter
+      done: (rt, ev, dis) => since(dis[8], rt) > 3.2,
+
+      update(rt, dt, ev, dis) {
         reef.update(dt);
         bub.userData.update(dt);
-        bub.visible = d.visible;
-        // grup sağa doğru yüzer, 21. saniyede şakayığın yanında durur
-        const travel = Math.min(t, 21);
-        const base = new THREE.Vector3(-9 + travel * 0.42, 3 + Math.sin(t * 0.7) * 0.3, 1.5);
-        fish.forEach((f, i) => {
-          const p = base.clone().add(offs[i]);
-          p.y += Math.sin(t * 1.3 + i) * 0.18;
-          let yaw = Math.PI / 2 + Math.sin(t * 0.8 + i) * 0.12;
-          let mode = 'swim', puff = 0;
-          // tanıtım hareketleri
-          if (i === 0 && t > 0.6 && t < 3.5) yaw = Math.PI / 2 + Math.sin(sat((t - 0.6) / 2.9) * Math.PI) * 1.2;
-          if (i === 1 && t > 8.6 && t < 11) puff = 1;
-          if (i === 2 && t > 12.2 && t < 14.6) {
-            const k = (t - 12.2) / 2.4;
-            p.y += Math.sin(k * Math.PI) * 4;
-            p.x += Math.sin(k * Math.PI) * 1.5;
-            mode = 'glide';
+        // grup şakayığın etrafında daire çizerek yüzer; dalgıç gelince yavaşlayıp durur
+        const tScared = since(ev[6], rt);
+        swim = tScared < 0 ? 1 : Math.max(0, 1 - tScared / 2.5);
+        ang += dt * 0.075 * swim;
+        const o = new V(Math.cos(ang), 0, Math.sin(ang));          // çemberden dışarı
+        const f = new V(-Math.sin(ang), 0, Math.cos(ang));         // yüzme yönü
+        const s = new V().crossVectors(f, new V(0, 1, 0)).normalize();
+        const heading = Math.atan2(f.x, f.z);
+        const base = C.clone().addScaledVector(o, R);
+        base.y += Math.sin(rt * 0.7) * 0.3;
+
+        // tanıtım hareketleri: ilgili yazı ekrandayken tekrar tekrar yapılır
+        const showing = (i) => ev[i] !== undefined && dis[i] === undefined;
+        fish.forEach((fi, i) => {
+          const [sx, uy, fz] = offs[i];
+          const p = base.clone().addScaledVector(s, sx).addScaledVector(f, fz);
+          p.y += uy + Math.sin(rt * 1.3 + i) * 0.18;
+          let yaw = heading + Math.sin(rt * 0.8 + i) * 0.12;
+          let mode = 'swim', puff = 0, roll = 0;
+          if (i === 0 && showing(0)) yaw = heading + Math.sin(since(ev[0], rt) * 1.3) * 1.1;
+          if (i === 1 && showing(2) && since(ev[2], rt) > 0.3) puff = 1;
+          if (i === 2 && ev[3] !== undefined) {
+            const ph = since(ev[3], rt) - 0.3;
+            const k = (ph % 3.4) / 2.4;
+            if (ph > 0 && k < 1 && (showing(3) || ph < Math.ceil((since(ev[3], dis[3] ?? rt) - 0.3) / 3.4) * 3.4)) {
+              p.y += Math.sin(k * Math.PI) * 4;
+              p.addScaledVector(f, Math.sin(k * Math.PI) * 1.5);
+              mode = 'glide'; roll = -0.4;
+            }
           }
-          if (i === 3 && t > 15.8 && t < 18.5) { p.y += Math.abs(Math.sin((t - 15.8) * 4)) * 0.9; mode = 'land'; }
-          // dalgıç gelince korkup birbirine sokulurlar
-          if (t > 23) {
-            const k = sat((t - 23) / 2);
-            p.lerp(base.clone().add(offs[i].clone().multiplyScalar(0.45)), k);
-            yaw = lerp(yaw, -Math.PI / 2 + Math.sin(t * 5 + i) * 0.4, k);
+          if (i === 3 && showing(4) && since(ev[4], rt) > 0.3) { p.y += Math.abs(Math.sin(since(ev[4], rt) * 4)) * 0.9; mode = 'land'; }
+          // dalgıç gelince korkup birbirine sokulurlar ve ona dönerler
+          if (tScared > 1.5) {
+            const k = sat((tScared - 1.5) / 2);
+            const tight = base.clone().addScaledVector(s, sx * 0.45).addScaledVector(f, fz * 0.45);
+            tight.y += uy * 0.45;
+            p.lerp(tight, k);
+            yaw = lerp(yaw, heading + Math.PI / 2 + Math.sin(rt * 5 + i) * 0.4, k);
             if (i === 1) puff = 1;
           }
           if (caught[i]) {
-            const ip = n.localToWorld(n.userData.inside(i));
-            p.copy(ip);
-            yaw = n.rotation.y + Math.sin(t * 9 + i) * 0.6;
+            p.copy(n.localToWorld(n.userData.inside(i)));
+            yaw = n.rotation.y + Math.sin(rt * 9 + i) * 0.6;
           }
-          f.root.position.copy(p);
-          f.root.rotation.set(0, yaw, mode === 'glide' ? -0.4 : 0);
-          f.update(dt, { speed: t < 21 ? 2.5 : 1, mode, puffTarget: puff });
+          fi.root.position.copy(p);
+          fi.root.rotation.set(0, yaw, roll);
+          fi.update(dt, { speed: 1 + 1.6 * swim, mode, puffTarget: puff });
         });
 
-        // dalgıç ve ağ
-        const group = base.clone();
-        if (t > 22) {
-          d.visible = true;
-          const k = ease(sat((t - 22) / 5));
-          d.position.set(group.x + 3, lerp(16, group.y + 3.2, k), group.z - 3);
-          d.rotation.set(lerp(1.2, 0.35, k), -2.4, 0);
-          d.userData.legs.forEach((l, i) => { l.rotation.x = Math.PI / 2 + Math.sin(t * 3 + i * Math.PI) * 0.25; });
-          d.userData.arms[1].rotation.x = -1.2 + Math.sin(t * 2) * 0.1;
-          d.userData.head.getWorldPosition(regPos);
-          bub.userData.emitter = regPos;
-          bub.position.copy(regPos);
+        // dalgıç: grubun karşı tarafından iner
+        const lift = ease(sat(since(dis[8], rt) / 3));
+        if (tScared > 0.5) {
+          d.visible = true; bub.visible = true;
+          const k = ease(sat((tScared - 0.5) / 5));
+          const dp = base.clone().addScaledVector(o, -3.2).addScaledVector(f, 0.6);
+          dp.y = lerp(17, base.y + 3.2, k) + Math.sin(rt * 1.1) * 0.25 + lift * 12;
+          d.position.copy(dp);
+          d.rotation.set(lerp(1.2, 0.35, k), Math.atan2(base.x - dp.x, base.z - dp.z), 0);
+          d.userData.legs.forEach((l, j) => { l.rotation.x = Math.PI / 2 + Math.sin(rt * 3 + j * Math.PI) * 0.25; });
+          d.userData.arms[1].rotation.x = -1.2 + Math.sin(rt * 2) * 0.1;
+          d.userData.head.getWorldPosition(bub.position);
         }
-        if (t > 26.5) {
+        // ağ: "kocaman biri geldi" yazısından sonra balıkların içinden geçer
+        const tNet = since(ev[7], rt) - 1.0;
+        if (tNet > -0.6) {
           n.visible = true;
-          // ağ, balıkların içinden geçecek şekilde yay çizer
-          const k = ease(sat((t - 27.2) / 2.2));
+          const k = ease(sat(tNet / 2.2));
           const a = lerp(-1.6, 1.4, k);
-          n.position.set(group.x + Math.sin(a) * 3.2, group.y + 0.2 - Math.cos(a) * 0.6, group.z + 1.2 + Math.cos(a) * 1.2);
-          n.rotation.set(0, Math.PI / 2 + a * 0.6, 0);
-          if (t > 30.5) {
-            const up = ease(sat((t - 30.5) / 4));
-            n.position.y += up * 12;
-            d.position.y += up * 12;
-          }
-          fish.forEach((f, i) => {
-            if (!caught[i] && f.root.position.distanceTo(n.position) < 1.9 && t > 27.6) caught[i] = true;
-          });
-          if (t > 29.4) caught.fill(true);
+          const np = base.clone().addScaledVector(s, Math.sin(a) * 3.2).addScaledVector(o, -(1.2 + Math.cos(a) * 1.2));
+          np.y += 0.2 - Math.cos(a) * 0.6 + Math.sin(rt * 1.3) * 0.15 + lift * 12;
+          n.position.copy(np);
+          n.rotation.set(0, Math.atan2(s.x, s.z) + a * 0.6, 0);
+          fish.forEach((fi, i) => { if (!caught[i] && tNet > 0.4 && fi.root.position.distanceTo(np) < 1.9) caught[i] = true; });
+          if (tNet > 2.3) caught.fill(true);
         }
 
-        // kamera
-        if (t < 21) {
-          cam.position.set(base.x + 2.4 - Math.sin(t * 0.15) * 1.2, base.y + 0.7, base.z + 4.6);
-          cam.lookAt(base.x + 0.4, base.y + 0.3, base.z + 0.6);
-        } else {
-          const k = ease(sat((t - 21) / 3));
-          cam.position.set(base.x + lerp(3.2, -1.5, k), base.y + lerp(0.9, -1.6, k), base.z + lerp(6.5, 7.5, k));
-          const look = new THREE.Vector3(base.x, base.y + lerp(0.3, 3.5, k), base.z);
-          if (t > 30.5) look.y += ease(sat((t - 30.5) / 4)) * 8;
-          cam.lookAt(look);
-        }
+        // kamera: grubun dışında, onlarla birlikte döner; dalgıç gelince aşağıdan yukarı bakar
+        const kc = ease(sat(tScared / 3));
+        const cp = base.clone().addScaledVector(o, lerp(4.6, 6.6, kc)).addScaledVector(f, lerp(-1.6, 0, kc));
+        cp.y += lerp(0.8, -1.6, kc) + Math.sin(rt * 0.3) * 0.2;
+        cam.position.copy(cp);
+        const look = base.clone().addScaledVector(f, 0.5);
+        look.y += lerp(0.3, 3.5, kc) + lift * 8;
+        cam.lookAt(look);
       },
     };
   }
@@ -266,20 +284,25 @@ const Intro = (() => {
     lid.castShadow = true;
     scene.add(lid);
     const cam = ctx.camera;
+    const lidK = (rt, ev) => ease(sat((since(ev[0], rt) - 2.0) / 1.6));
     return {
-      scene, dur: 7, music: () => 'sad',
-      captions: [[0.3, 'Memo', 'Sonra bizi bir kutuya koydu.'], [3.6, 'Memo', 'Her yer kapkaranlık oldu…']],
-      update(t, dt) {
+      scene, music: () => 'sad',
+      captions: [
+        { who: 'Memo', text: 'Sonra bizi bir kutuya koydu.', after: 0.4 },
+        { who: 'Memo', text: 'Her yer kapkaranlık oldu…', after: 0.3, ready: (rt, ev) => lidK(rt, ev) >= 1 },
+      ],
+      done: (rt, ev, dis) => since(dis[1], rt) > 1.0,
+      update(rt, dt, ev) {
         fish.forEach((f, i) => {
-          const a = t * 0.9 + i * Math.PI / 2;
+          const a = rt * 0.9 + i * Math.PI / 2;
           f.root.position.set(Math.cos(a) * 1.2, 1.05, Math.sin(a) * 1.2);
           f.root.rotation.set(0, -a, 0);
           f.update(dt, { speed: 2, puffTarget: i === 1 ? 0.6 : 0 });
         });
-        const k = ease(sat((t - 2.8) / 1.6));
+        const k = lidK(rt, ev);
         lid.position.set(lerp(W + 1, 0, k), H + 0.1, 0);
         sunLight.intensity = 3.2 * (1 - k * 0.97);
-        cam.position.set(0.5, H + 4.5 - t * 0.2, 2.4);
+        cam.position.set(0.5 + Math.sin(rt * 0.4) * 0.2, H + 4.5 - Math.min(rt, 8) * 0.2, 2.4);
         cam.lookAt(0, 1, 0);
       },
     };
@@ -294,7 +317,7 @@ const Intro = (() => {
     lamp.position.set(0, 6, 3);
     lamp.castShadow = true;
     scene.add(lamp);
-    const floor = new THREE.Mesh(new THREE.PlaneGeometry(40, 20), Art.std(0xffffff, { map: Art.canvasTex(128, 128, (g, w, h) => {
+    const floor = new THREE.Mesh(new THREE.PlaneGeometry(40, 20), Art.std(0xffffff, { map: Art.canvasTex(128, 128, (g) => {
       for (let y = 0; y < 4; y++) for (let x = 0; x < 4; x++) { g.fillStyle = (x + y) % 2 ? '#d8d2c4' : '#bfb7a6'; g.fillRect(x * 32, y * 32, 32, 32); }
     }, { repeat: [10, 5] }), rough: 0.6 }));
     floor.rotation.x = -Math.PI / 2;
@@ -359,9 +382,15 @@ const Intro = (() => {
     });
     const cam = ctx.camera;
     return {
-      scene, dur: 12, music: () => 'sad',
-      captions: [[0.4, 'Memo', 'Kendimizi bir hayvan dükkânında bulduk.'], [4.4, 'Memo', 'Sonra herkes bizi ayrı ayrı evlere götürdü…'], [8.6, 'Memo', 'Arkadaşlarım… Nereye gittiniz?']],
-      update(t, dt) {
+      scene, music: () => 'sad',
+      captions: [
+        { who: 'Memo', text: 'Kendimizi bir hayvan dükkânında bulduk.', after: 0.5 },
+        { who: 'Memo', text: 'Sonra herkes bizi ayrı ayrı evlere götürdü…', after: 0.5 },
+        // poşetler gitmeden gelmesin
+        { who: 'Memo', text: 'Arkadaşlarım… Nereye gittiniz?', after: 0.2, ready: (rt, ev) => since(ev[1], rt) > 4.4 },
+      ],
+      done: (rt, ev, dis) => since(dis[2], rt) > 1.2,
+      update(rt, dt, ev) {
         for (const m of tinies) {
           const u = m.userData;
           u.a += dt * u.s;
@@ -369,18 +398,18 @@ const Intro = (() => {
           m.rotation.y = -u.a + Math.PI / 2;
         }
         // önce Pofi, Kanat ve Zıpır'ın poşetleri gider; Memo yalnız kalır
+        const tLeave = since(ev[1], rt);
         const order = [1, 2, 3];
         bags.forEach((b, i) => {
           const leave = order.indexOf(i);
-          let k = 0;
-          if (leave >= 0) k = ease(sat((t - 4.8 - leave * 1.1) / 1.6));
-          b.g.position.set(b.base.x + b.dir * k * 6, b.base.y + Math.sin(t * 2 + i) * 0.08 + k * 7, b.base.z);
-          b.g.rotation.z = Math.sin(t * 1.6 + i) * 0.08 + k * b.dir * 0.4;
-          b.f.root.rotation.y = Math.PI / 2 + Math.sin(t * 0.8 + i) * 0.6;
+          const k = leave >= 0 && tLeave > 0 ? ease(sat((tLeave - 0.4 - leave * 1.1) / 1.6)) : 0;
+          b.g.position.set(b.base.x + b.dir * k * 6, b.base.y + Math.sin(rt * 2 + i) * 0.08 + k * 7, b.base.z);
+          b.g.rotation.z = Math.sin(rt * 1.6 + i) * 0.08 + k * b.dir * 0.4;
+          b.f.root.rotation.y = Math.PI / 2 + Math.sin(rt * 0.8 + i) * 0.6;
           b.f.update(dt, { speed: 0.8, mode: 'idle' });
         });
-        const k = ease(sat((t - 7.5) / 3));
-        cam.position.set(lerp(0, -4.5, k), lerp(4.6, 3.6, k), lerp(9.5, 4.6, k));
+        const k = tLeave > 0 ? ease(sat((tLeave - 3.0) / 3)) : 0;
+        cam.position.set(lerp(0, -4.5, k) + Math.sin(rt * 0.3) * 0.3, lerp(4.6, 3.6, k), lerp(9.5, 4.6, k));
         cam.lookAt(lerp(0, -4.5, k), 3.2, 1.5);
       },
     };
@@ -394,30 +423,30 @@ const Intro = (() => {
     const cam = ctx.camera;
     const aq = room.aquariumCenter, win = room.windowCenter, pipe = room.pipeTop;
     return {
-      scene, dur: 13, music: () => 'home',
+      scene, music: () => 'home',
       captions: [
-        [0.4, 'Memo', 'Beni bir evde, bir akvaryuma koydular.'],
-        [4.2, 'Memo', 'Ama odanın öbür ucunda açık bir pencere var. Dışarıda da bir yağmur borusu…'],
-        [8.8, 'Memo', 'Arkadaşlarımı bulacağım. Hep birlikte denize döneceğiz!'],
+        { who: 'Memo', text: 'Beni bir evde, bir akvaryuma koydular.', after: 0.5 },
+        { who: 'Memo', text: 'Ama odanın öbür ucunda açık bir pencere var. Dışarıda da bir yağmur borusu…', after: 0.5 },
+        // kamera pencereye varmadan gelmesin
+        { who: 'Memo', text: 'Arkadaşlarımı bulacağım. Hep birlikte denize döneceğiz!', after: 0.2, ready: (rt, ev) => since(ev[1], rt) > 4.4 },
       ],
-      update(t, dt) {
+      done: (rt, ev, dis) => since(dis[2], rt) > 0.5 && since(ev[2], rt) > 4.6,
+      update(rt, dt, ev) {
         room.update(dt);
-        const a = t * 0.7;
-        memo.root.position.set(aq.x + Math.cos(a) * 2.5, aq.y + Math.sin(t * 1.3) * 0.5, aq.z + Math.sin(a) * 1.2);
+        const a = rt * 0.7;
+        memo.root.position.set(aq.x + Math.cos(a) * 2.5, aq.y + Math.sin(rt * 1.3) * 0.5, aq.z + Math.sin(a) * 1.2);
         memo.root.rotation.set(0, -a, 0);
         memo.update(dt, { speed: 2 });
-        // akvaryumun önünden pencereye doğru kayan kamera
-        const k1 = ease(sat((t - 3.6) / 4.2));
-        const from = new THREE.Vector3(aq.x + 1.5, aq.y + 1.2, aq.z + 9);
-        const to = new THREE.Vector3(win.x - 14, win.y + 2, win.z + 6);
+        // akvaryumun önünden pencereye doğru kayan kamera, sonra Memo'ya geri döner
+        const k1 = ease(sat(since(ev[1], rt) / 4.2));
+        const from = new V(aq.x + 1.5 + Math.sin(rt * 0.3) * 0.4, aq.y + 1.2, aq.z + 9);
+        const to = new V(win.x - 14, win.y + 2, win.z + 6);
         cam.position.lerpVectors(from, to, k1);
-        const lookA = memo.root.position.clone();
         const lookB = pipe.clone();
-        const k2 = ease(sat((t - 4) / 4));
-        cam.lookAt(lookA.lerp(lookB, k2));
-        if (t > 8.5) {
-          const k3 = ease(sat((t - 8.5) / 4.5));
-          cam.position.lerp(new THREE.Vector3(aq.x + 1, aq.y + 0.5, aq.z + 5), k3);
+        cam.lookAt(memo.root.position.clone().lerp(lookB, k1));
+        const k3 = ease(sat(since(ev[2], rt) / 4.5));
+        if (k3 > 0) {
+          cam.position.lerp(new V(aq.x + 1, aq.y + 0.5, aq.z + 5), k3);
           cam.lookAt(memo.root.position.clone().lerp(lookB, 1 - k3));
         }
       },
@@ -427,7 +456,8 @@ const Intro = (() => {
   // ---------- çalıştırıcı ----------
   function create(ctx) {
     const makers = [shotReef, shotCrate, shotShop, shotRoom];
-    let idx = -1, shot = null, t = 0, capIdx = 0, done = false, fading = 0;
+    let idx = -1, shot = null, done = false;
+    let rt = 0, capIdx = 0, showing = false, wait = 0, ev = [], dis = [], ending = -1;
 
     function next() {
       if (shot) ctx.dispose(shot.scene);
@@ -435,7 +465,7 @@ const Intro = (() => {
       if (idx >= makers.length) { done = true; return; }
       Art.forgetWater();
       shot = makers[idx](ctx);
-      t = 0; capIdx = 0;
+      rt = 0; capIdx = 0; showing = false; wait = 0; ev = []; dis = []; ending = -1;
       UI.caption(null);
     }
     next();
@@ -444,18 +474,31 @@ const Intro = (() => {
       get scene() { return shot ? shot.scene : null; },
       update(dt) {
         if (done) return false;
-        if (Input.pressed.confirm || Input.pressed.jump || Input.pressed.cancel) { done = true; UI.caption(null); UI.fade(false); return false; }
-        t += dt;
-        Sound.startMusic(shot.music(t));
-        while (capIdx < shot.captions.length && t >= shot.captions[capIdx][0]) {
-          const [, who, text] = shot.captions[capIdx++];
-          UI.caption(who, text);
-        }
-        shot.update(t, dt);
+        if (Input.pressed.cancel) { done = true; UI.caption(null); UI.fade(false); return false; }
+        rt += dt;
+        Sound.startMusic(shot.music(rt, ev));
+        if (showing) {
+          // yazı ekranda: dokununca kaybolur, film zaten akmaya devam ediyor
+          if (Input.pressed.confirm || Input.pressed.jump) {
+            showing = false;
+            dis[capIdx - 1] = rt;
+            wait = 0;
+            UI.caption(null);
+            Sound.play('ui');
+          }
+        } else if (capIdx < shot.captions.length) {
+          wait += dt;
+          const c = shot.captions[capIdx];
+          if (wait >= c.after && (!c.ready || c.ready(rt, ev, dis))) {
+            ev[capIdx++] = rt;
+            showing = true;
+            UI.caption(c.who, c.text, true);
+          }
+        } else if (ending < 0 && shot.done(rt, ev, dis)) ending = rt;
+        shot.update(rt, dt, ev, dis);
         // çekimler arasında kısa kararma
-        const left = shot.dur - t;
-        UI.fade(left < 0.6 || t < 0.25);
-        if (t >= shot.dur) next();
+        UI.fade(rt < 0.25 || (ending >= 0 && rt - ending > 0));
+        if (ending >= 0 && rt - ending > 0.6) next();
         return !done;
       },
       dispose() { if (shot) ctx.dispose(shot.scene); UI.caption(null); },

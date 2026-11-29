@@ -172,6 +172,18 @@ body.touch #hint { bottom: auto; top: 86px; font-size: 17px; }
 }
 #caption.on { display: block; animation: belir 0.35s ease-out; }
 @keyframes belir { from { opacity: 0; transform: translate(-50%, 12px); } }
+#caption.wait { cursor: pointer; }
+#caption-next {
+  display: none;
+  position: absolute;
+  right: 16px;
+  bottom: 10px;
+  color: var(--sari);
+  font-size: 22px;
+  animation: ileri 0.9s ease-in-out infinite;
+}
+#caption.wait #caption-next { display: block; }
+@keyframes ileri { 50% { transform: translateX(5px); opacity: 0.5; } }
 #caption-who { color: var(--turuncu); font-weight: bold; font-size: 18px; margin-bottom: 4px; }
 #caption-text { font-size: 25px; line-height: 1.35; }
 #skip {

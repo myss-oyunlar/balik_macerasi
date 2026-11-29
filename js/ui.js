@@ -149,11 +149,13 @@ const UI = (() => {
   }
 
   // ---------- hikâye yazısı ----------
-  function caption(who, text) {
+  // wait: film bu yazıda bekliyor; köşede "dokun, devam et" işareti görünür.
+  function caption(who, text, wait = false) {
     const c = $('caption');
     if (!text) { c.classList.remove('on'); return; }
     $('caption-who').textContent = who || '';
     $('caption-text').textContent = text;
+    c.classList.toggle('wait', wait);
     c.classList.remove('on');
     void c.offsetWidth;
     c.classList.add('on');
@@ -211,8 +213,11 @@ const UI = (() => {
 
   $('hud-pause').addEventListener('click', () => Input.tap('pause'));
   $('hud-pause').addEventListener('touchstart', (e) => { e.preventDefault(); Input.tap('pause'); }, { passive: false });
-  $('skip').addEventListener('click', () => Input.tap('confirm'));
-  $('skip').addEventListener('touchstart', (e) => { e.preventDefault(); Input.tap('confirm'); }, { passive: false });
+  // "Geç" bütün hikâyeyi atlar; yazıya dokunmak sadece bir sonraki yazıya geçirir
+  $('skip').addEventListener('click', () => Input.tap('cancel'));
+  $('skip').addEventListener('touchstart', (e) => { e.preventDefault(); Input.tap('cancel'); }, { passive: false });
+  $('caption').addEventListener('click', () => Input.tap('confirm'));
+  $('caption').addEventListener('touchstart', (e) => { e.preventDefault(); Input.tap('confirm'); }, { passive: false });
 
   return {
     setState, title, card, hideScreen, update, caption, hint, refreshHint, toast, fade,

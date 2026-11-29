@@ -71,8 +71,14 @@ const Input = (() => {
   });
 
   // ---------- Fare: sürükleyerek kamerayı çevir, tekerlekle yaklaş ----------
+  // Ekrana (sürüklemeden) tıklamak ya da dokunmak "onayla" sayılır: hikâyede bir sonraki yazıya geçirir.
   function setupMouse(canvas) {
-    let drag = null;
+    let drag = null, tapStart = null;
+    canvas.addEventListener('pointerdown', (e) => { tapStart = { x: e.clientX, y: e.clientY }; });
+    canvas.addEventListener('pointerup', (e) => {
+      if (tapStart && Math.hypot(e.clientX - tapStart.x, e.clientY - tapStart.y) < 10) tapped.confirm = true;
+      tapStart = null;
+    });
     canvas.addEventListener('pointerdown', (e) => {
       Sound.unlock();
       if (e.pointerType !== 'mouse') return;
