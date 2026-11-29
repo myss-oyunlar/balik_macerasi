@@ -20,8 +20,10 @@ const House = (() => {
     ['salon', 'mutfak', 'cocuk', 'bebek', 'oyun'],
   ];
   const NAMES = {
-    salon: 'Salon', yemek: 'Yemek Odası', mutfak: 'Mutfak', kiler: 'Kiler', koridor: 'Koridor', calisma: 'Çalışma Odası',
-    cocuk: 'Çocuk Odası', oyun: 'Oyun Odası', bebek: 'Bebek Odası', banyo: 'Banyo', camasir: 'Çamaşır Odası',
+    salon: L('Salon', 'Living Room'), yemek: L('Yemek Odası', 'Dining Room'), mutfak: L('Mutfak', 'Kitchen'),
+    kiler: L('Kiler', 'Pantry'), koridor: L('Koridor', 'Hallway'), calisma: L('Çalışma Odası', 'Study'),
+    cocuk: L('Çocuk Odası', 'Kids\' Room'), oyun: L('Oyun Odası', 'Playroom'), bebek: L('Bebek Odası', 'Nursery'),
+    banyo: L('Banyo', 'Bathroom'), camasir: L('Çamaşır Odası', 'Laundry Room'),
   };
   const THEMES = {
     salon: { wall: ['#f1e4c8', '#e3cfa6'], floor: 'wood', floorCol: '#b88a5a', furn: 0xc8a57a, light: 0xffd9a8 },
@@ -311,7 +313,7 @@ const House = (() => {
       B.add(new THREE.CylinderGeometry(1.6, 1.6, 0.6, 28), Art.std(0x2b2f36, { rough: 0.4, metal: 0.3 }), 0, 0.3, 0, { parent: g });
       B.add(new THREE.CylinderGeometry(0.5, 0.5, 0.15, 16), new THREE.MeshBasicMaterial({ color: 0x4fc3f7 }), 0, 0.65, 0.6, { parent: g });
       const path = [[i * RW + 6, 14], [i * RW + 34, 14], [i * RW + 34, -13], [i * RW + 6, -13]];
-      list.push(Adventure.hazard.rover(c, g, path, { toast: 'Vınnn! Robot süpürge seni itti!' }));
+      list.push(Adventure.hazard.rover(c, g, path, { toast: L('Vınnn! Robot süpürge seni itti!', 'Vrrrm! The robot vacuum pushed you away!') }));
     }
     // çocuklar: Elif ve Can odada dolaşır; yerdeki balığı görünce alıp suyuna geri koyar
     const kidsRoom = firstOf('cocuk') >= 0 ? firstOf('cocuk') : firstOf('oyun');
@@ -320,7 +322,7 @@ const House = (() => {
     const babyRoom = firstOf('bebek');
     if (babyRoom >= 0) {
       list.push(Adventure.hazard.chaser(c, People.baby(style.baby), {
-        x0: babyRoom * RW, reachY: 5, toast: 'Ham! Bebek her şeyi ağzına atıyor!', sound: 'gulp',
+        x0: babyRoom * RW, reachY: 5, toast: L('Ham! Bebek her şeyi ağzına atıyor!', 'Nom! The baby puts everything in its mouth!'), sound: 'gulp',
       }));
     }
     return list;
@@ -330,8 +332,10 @@ const House = (() => {
     const { st, zones: rooms, zoneOf, hint } = c;
     const kidsRoom = rooms.indexOf('cocuk') >= 0 ? rooms.indexOf('cocuk') : rooms.indexOf('oyun');
     const babyRoom = rooms.indexOf('bebek');
-    if (kidsRoom >= 0) st.addZone((p) => zoneOf(p.x) === kidsRoom, hint('Elif ile Can burada oynuyor. Yerde görürlerse seni başa, suyuna geri koyarlar!', 7));
-    if (babyRoom >= 0) st.addZone((p) => zoneOf(p.x) === babyRoom, hint('Dikkat, bebek! Alçakta kalırsan emekleyip seni yakalar. Yüksek kaplardan git!', 8));
+    if (kidsRoom >= 0) st.addZone((p) => zoneOf(p.x) === kidsRoom, hint(L('Elif ile Can burada oynuyor. Yerde görürlerse seni başa, suyuna geri koyarlar!',
+      'Elif and Can are playing here. If they see you on the floor, they put you back in your water at the start!'), 7));
+    if (babyRoom >= 0) st.addZone((p) => zoneOf(p.x) === babyRoom, hint(L('Dikkat, bebek! Alçakta kalırsan emekleyip seni yakalar. Yüksek kaplardan git!',
+      'Watch out, a baby! If you stay low, it crawls over and grabs you. Take the high containers!'), 8));
   }
 
   const DEF = {
@@ -343,8 +347,9 @@ const House = (() => {
     high: { bebek: 7.5 },                 // bebek odasında kaplar bu yükseklikten aşağı inmez
     setup, furniture, containerOpts, start, decorate, hazards, hints,
     camBounds: (c) => [0.5, 0.5, -RD / 2 + 0.5, c.X1 - 0.5, RH - 0.5, RD / 2 - 0.5],
-    title: (c) => `Memo'nun Evi ${c.n}: ${c.style.name}`,
-    doneText: (c) => `Memo ${c.zones.map((t) => NAMES[t]).join(', ')} boyunca yolunu buldu!`,
+    title: (c) => L(`Memo'nun Evi ${c.n}: ${c.style.name}`, `Memo's Home ${c.n}: ${c.style.name}`),
+    doneText: (c) => L(`Memo ${c.zones.map((t) => NAMES[t]).join(', ')} boyunca yolunu buldu!`,
+      `Memo found the way through the ${c.zones.map((t) => NAMES[t]).join(', ')}!`),
   };
 
   const create = (ctx, n) => Adventure.create(ctx, n, DEF);

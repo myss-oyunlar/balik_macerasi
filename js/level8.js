@@ -124,7 +124,10 @@ const Level8 = (() => {
     for (let i = -6; i <= 6; i++) B.add(new THREE.CylinderGeometry(0.09, 0.09, 10.5, 6), iron, i * 0.7, 0, 0, { parent: bars });
     const barGate = st.addGate(bars, bars.userData.solid, { slide: new V3(0, 1, 0), dist: 9.5 });
     const [lvx, lvz] = toXZ('S', 30, 3.2);
-    B.lever({ x: lvx, y: 0, z: lvz, label: 'Kolu çek: parmaklık açılsın', onPull: () => { st.setGate(barGate, true); UI.hint('Parmaklık açıldı! Tekrar kanala zıpla ve odaya yüz.', 6); } });
+    B.lever({ x: lvx, y: 0, z: lvz, label: L('Kolu çek: parmaklık açılsın', 'Pull the lever: open the bars'), onPull: () => {
+      st.setGate(barGate, true);
+      UI.hint(L('Parmaklık açıldı! Tekrar kanala zıpla ve odaya yüz.', 'The bars are open! Leap back into the channel and swim to the room.'), 6);
+    } });
 
     // ---------- dört geçitli oda ----------
     const R = 12;
@@ -185,10 +188,11 @@ const Level8 = (() => {
 
     // ---------- akış: sırayla balıklar ----------
     let stage = 0;
-    UI.caption('Memo', 'Birkaç saat sonra… Tuvaletteyiz! Biri sifonu çekti: şşşşşş!');
+    UI.caption('Memo', L('Birkaç saat sonra… Tuvaletteyiz! Biri sifonu çekti: şşşşşş!', 'A few hours later… We\'re in the toilet! Someone flushed: whooosh!'));
     Sound.play('flush');
-    st.addZone(() => st.time > 4.5, () => { UI.caption(null); UI.hint('Dördümüz de ayrı tuvaletlere düştük. Önce Memo: tünelden dört geçitli odaya yüz!', 8); });
-    st.addZone(() => st.actor.kind === 'memo' && st.actor.pos.x > -50 && st.actor.pos.x < -44, () => UI.hint('Izgaralar açılıp kapanıyor. Açıkken {ability} ile hızla atıl!', 7));
+    st.addZone(() => st.time > 4.5, () => { UI.caption(null); UI.hint(L('Dördümüz de ayrı tuvaletlere düştük. Önce Memo: tünelden dört geçitli odaya yüz!',
+      'We each fell into a different toilet. Memo first: swim through the tunnel to the room with four gates!'), 8); });
+    st.addZone(() => st.actor.kind === 'memo' && st.actor.pos.x > -50 && st.actor.pos.x < -44, () => UI.hint(L('Izgaralar açılıp kapanıyor. Açıkken {ability} ile hızla atıl!', 'The grates open and close. Dash through with {ability} while they are open!'), 7));
     st.updates.push((dt) => {
       // Memo'nun ızgaraları
       for (const g of grates) {
@@ -206,7 +210,7 @@ const Level8 = (() => {
         slot.ring.material.emissiveIntensity = 2;
         Sound.play('rescue');
         stage++;
-        UI.toast(`${Fish.KINDS[k].name} geldi! (${stage}/4)`, 2.5);
+        UI.toast(L(`${Fish.KINDS[k].name} geldi! (${stage}/4)`, `${Fish.KINDS[k].name} made it! (${stage}/4)`), 2.5);
         if (stage < 4) {
           const nk = ORDER[stage];
           st.addFish(nk, startPos(nk), yawIn(nk));
@@ -215,9 +219,12 @@ const Level8 = (() => {
             st.cam.snap(st.actor);
             Sound.play('flush');
             const msg = {
-              pofi: 'Şimdi Pofi! Tünelin ortası kupkuru: kenara zıpla, şiş ({ability}) ve yuvarlanarak öbür kanala geç.',
-              kanat: 'Şimdi Kanat! Tünel çökmüş: zıpla ve {jump} basılı tutup boşluğun üstünden süzül.',
-              zipir: 'Sıra Zıpır\'da! Kanalı bir duvar kesiyor: kenara çık, yürü, kolu çek ({ability}).',
+              pofi: L('Şimdi Pofi! Tünelin ortası kupkuru: kenara zıpla, şiş ({ability}) ve yuvarlanarak öbür kanala geç.',
+                'Now Pofi! The middle of the tunnel is bone dry: leap onto the side, puff up ({ability}) and roll over to the other channel.'),
+              kanat: L('Şimdi Kanat! Tünel çökmüş: zıpla ve {jump} basılı tutup boşluğun üstünden süzül.',
+                'Now Kanat! The tunnel has caved in: leap and hold {jump} to glide over the gap.'),
+              zipir: L('Sıra Zıpır\'da! Kanalı bir duvar kesiyor: kenara çık, yürü, kolu çek ({ability}).',
+                'Zıpır\'s turn! A wall blocks the channel: climb out, walk, and pull the lever ({ability}).'),
             }[nk];
             UI.hint(msg, 10);
           }, 900);
@@ -233,7 +240,7 @@ const Level8 = (() => {
       st.setGate(hubGate, true);
       swirl.visible = true;
       UI.hint(null);
-      UI.caption('Memo', 'Dördümüz de geldik!');
+      UI.caption('Memo', L('Dördümüz de geldik!', 'All four of us made it!'));
     }
     const cam = ctx.camera;
     st.updates.push((dt) => {
@@ -242,7 +249,7 @@ const Level8 = (() => {
       const t = end.t;
       cam.position.set(9, 9, 9);
       cam.lookAt(0, -1, 0);
-      if (t > 1.5 && t - dt <= 1.5) UI.caption('Memo', 'Geçit açılıyor… Hep birlikte aşağı!');
+      if (t > 1.5 && t - dt <= 1.5) UI.caption('Memo', L('Geçit açılıyor… Hep birlikte aşağı!', 'The gate is opening… Down we go, all together!'));
       st.team.forEach((o, i) => {
         const k = THREE.MathUtils.clamp((t - 2 - i * 0.2) / 1.2, 0, 1);
         const center = new V3(Math.cos(i * 1.57 + t * 3) * 1.5 * (1 - k), -k * 12, Math.sin(i * 1.57 + t * 3) * 1.5 * (1 - k));
@@ -254,8 +261,9 @@ const Level8 = (() => {
     });
 
     st.cam.bounds = [-80, -10, -80, 80, 7.5, 80];
-    st.title = 'Kanalizasyon';
-    st.doneText = 'Dört geçit açıldı! Büyük borudan hep birlikte kayıp gün ışığına, nehre çıktık!';
+    st.title = L('Kanalizasyon', 'The Sewer');
+    st.doneText = L('Dört geçit açıldı! Büyük borudan hep birlikte kayıp gün ışığına, nehre çıktık!',
+      'All four gates opened! We slid down the big pipe together, out into the daylight and into the river!');
     return st;
   }
 

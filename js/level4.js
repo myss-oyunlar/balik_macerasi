@@ -137,7 +137,8 @@ const Level4 = (() => {
       const near = p.state === 'swim' && p.water === sink && Math.hypot(p.pos.x - DRAIN.x, p.pos.z - DRAIN.z) < 1.6 && p.pos.y < DRAIN.y + 1.7;
       if (!plugged && p.puffed && near) {
         plugged = true;
-        UI.hint('Pofi gideri tıkadı! Su yükseliyor. Memo ile dışarı zıpla. Pofi sönünce su yavaşça azalır, o da çabuk çıksın!', 9);
+        UI.hint(L('Pofi gideri tıkadı! Su yükseliyor. Memo ile dışarı zıpla. Pofi sönünce su yavaşça azalır, o da çabuk çıksın!',
+          'Pofi plugged the drain! The water is rising. Leap out with Memo. When Pofi deflates the water slowly drains, so Pofi should hurry out too!'), 9);
       }
       if (plugged && !p.puffed) plugged = false;
       if (plugged) { p.pos.set(DRAIN.x, DRAIN.y + 0.75, DRAIN.z); p.vel.set(0, 0, 0); }
@@ -163,16 +164,19 @@ const Level4 = (() => {
 
     // ---------- ipuçları ----------
     const H = (tpl, s = 8) => () => UI.hint(tpl, s);
-    st.addZone(() => st.time > 0.8, H('Pofi seninle! {switch} ile balıklar arasında geçebilirsin. Önce lavaboya zıplayın.', 8));
-    st.addZone((p, a) => a.state === 'swim' && a.water === sink && !plugged, H('Su çok alçak, dışarı zıplanamıyor. Pofi dibe dalıp ({down}) gidere gelsin ve şişsin ({ability})!', 10));
-    st.addZone((p, a) => a.state !== 'swim' && p.y < 3 && p.x < 10, H('Turuncu düğmeye sadece şişkin Pofi basabilir. O basarken kapı açık kalır; Memo geçsin!', 9));
-    st.addZone((p, a) => a.state === 'swim' && a.water.name === 'küvet', H('Duşun suyuna gir ve {jump} tuşunu basılı tut!', 7));
-    st.addZone((p, a) => a.state === 'swim' && a.water.name === 'pervaz kabı', H('Pencereden dışarıdaki oluğa atla!', 6));
+    st.addZone(() => st.time > 0.8, H(L('Pofi seninle! {switch} ile balıklar arasında geçebilirsin. Önce lavaboya zıplayın.',
+      'Pofi is with you! Press {switch} to switch between the fish. First, leap into the sink.'), 8));
+    st.addZone((p, a) => a.state === 'swim' && a.water === sink && !plugged, H(L('Su çok alçak, dışarı zıplanamıyor. Pofi dibe dalıp ({down}) gidere gelsin ve şişsin ({ability})!',
+      'The water is too low to leap out. Pofi should dive down ({down}) to the drain and puff up ({ability})!'), 10));
+    st.addZone((p, a) => a.state !== 'swim' && p.y < 3 && p.x < 10, H(L('Turuncu düğmeye sadece şişkin Pofi basabilir. O basarken kapı açık kalır; Memo geçsin!',
+      'Only a puffed-up Pofi can press the orange button. While Pofi holds it, the door stays open: let Memo through!'), 9));
+    st.addZone((p, a) => a.state === 'swim' && a.water.name === 'küvet', H(L('Duşun suyuna gir ve {jump} tuşunu basılı tut!', 'Get under the shower and hold {jump}!'), 7));
+    st.addZone((p, a) => a.state === 'swim' && a.water.name === 'pervaz kabı', H(L('Pencereden dışarıdaki oluğa atla!', 'Jump out the window into the gutter!'), 6));
     st.addZone((p, a) => a.state === 'swim' && a.water.name === 'oluk', () => { UI.hint(null); st.finish(); });
 
     st.updates.push(() => { st.cam.bounds = [R.x0 + 0.5, 0.5, R.z0 + 0.5, st.actor.pos.x > 31 ? 60 : R.x1 - 0.5, R.h - 0.5, R.z1 - 0.5]; });
-    st.title = 'Pofi\'nin Evi';
-    st.doneText = 'Memo pencereden çıktı, Pofi de arkasından geldi. Şimdi çatılara!';
+    st.title = L('Pofi\'nin Evi', 'Pofi\'s House');
+    st.doneText = L('Memo pencereden çıktı, Pofi de arkasından geldi. Şimdi çatılara!', 'Memo went out the window and Pofi followed. Now, to the rooftops!');
     return st;
   }
 

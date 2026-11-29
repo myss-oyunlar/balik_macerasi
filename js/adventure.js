@@ -302,7 +302,7 @@ const Adventure = (() => {
 
     // ---------- ipuçları ----------
     c.hint = (tpl, s = 7) => () => UI.hint(tpl, s);
-    st.addZone(() => st.time > 0.8, c.hint(`${zones.map((t) => def.NAMES[t]).join(' → ')}: parlayan altın kâseye ulaş!`, 7));
+    st.addZone(() => st.time > 0.8, c.hint(`${zones.map((t) => def.NAMES[t]).join(' → ')}: ${L('parlayan altın kâseye ulaş!', 'reach the shining golden bowl!')}`, 7));
     def.hints(c);
 
     st.cam.bounds = def.camBounds(c);
@@ -336,7 +336,7 @@ const Adventure = (() => {
       return (dt, a) => {
         const near = a.state === 'land' && Math.hypot(a.pos.x - x, a.pos.z - z) < 10;
         if (near && st.state === 'play') awake = Math.min(1, awake + dt * 0.4); else if (swipeT < 0) awake = Math.max(0, awake - dt * 0.12);
-        if (awake >= 1 && swipeT < 0 && near) { swipeT = 0; Sound.play('meow'); UI.toast('Miyav! Kedi uyandı!', 2); }
+        if (awake >= 1 && swipeT < 0 && near) { swipeT = 0; Sound.play('meow'); UI.toast(L('Miyav! Kedi uyandı!', 'Meow! The cat woke up!'), 2); }
         let sw = 0;
         if (swipeT >= 0) {
           swipeT += dt;
@@ -370,7 +370,7 @@ const Adventure = (() => {
           crow.position.lerpVectors(perch, target.clone().setY(1.2), Math.sin(k * Math.PI / 2));
           crow.lookAt(target.x, crow.position.y - 1, target.z);
           if (swoop > 1.55 && swoop - dt <= 1.55) {
-            if (a.state === 'land' && a.pos.distanceTo(target) < 2.2) { UI.toast('Gak! Karga az kalsın yakalıyordu!', 2); st.respawn(); }
+            if (a.state === 'land' && a.pos.distanceTo(target) < 2.2) { UI.toast(L('Gak! Karga az kalsın yakalıyordu!', 'Caw! The crow nearly got you!'), 2); st.respawn(); }
           }
           if (swoop > 2.6) { swoop = -1; landT = 0; shadow.material.opacity = 0; }
         } else {

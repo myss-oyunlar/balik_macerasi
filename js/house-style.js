@@ -6,7 +6,7 @@
 const HouseStyle = (() => {
   const STYLES = [
     {
-      key: 'parti', name: 'Doğum Günü',
+      key: 'parti', name: L('Doğum Günü', 'Birthday Party'),
       memo: { hat: 'party', bowtie: 0x1e88e5 },
       girl: { shirt: 0xff7fae, pants: 0x7e57c2, outfit: { hat: 'party' } },
       boy: { shirt: 0x42a5f5, pants: 0x2b3a67, outfit: { hat: 'party' } },
@@ -14,7 +14,7 @@ const HouseStyle = (() => {
       cat: 'party', mood: 'day', sky: ['#6fb7ec', '#e3f3ff'],
     },
     {
-      key: 'korsan', name: 'Korsan Günü',
+      key: 'korsan', name: L('Korsan Günü', 'Pirate Day'),
       memo: { hat: 'pirate', eyepatch: true, shirt: 0xf5f5f5 },
       girl: { shirt: 0xffffff, pants: 0x1d2a4a, outfit: { hat: 'pirate' } },
       boy: { shirt: 0xc62828, pants: 0x3e2723, outfit: { hat: 'pirate', eyepatch: true } },
@@ -22,7 +22,7 @@ const HouseStyle = (() => {
       cat: 'pirate', mood: 'warm', sky: ['#4f8fc0', '#f7d7a0'],
     },
     {
-      key: 'kovboy', name: 'Kovboy Günü',
+      key: 'kovboy', name: L('Kovboy Günü', 'Cowboy Day'),
       memo: { hat: 'cowboy', scarf: 0xd32f2f },
       girl: { shirt: 0x5c8dd6, pants: 0x8a5a2b, outfit: { hat: 'cowboy', scarf: 0xd32f2f } },
       boy: { shirt: 0xc1532b, pants: 0x2c4a7a, outfit: { hat: 'cowboy', scarf: 0xffd23f } },
@@ -30,7 +30,7 @@ const HouseStyle = (() => {
       cat: 'cowboy', mood: 'warm', sky: ['#e8955a', '#ffe2b0'],
     },
     {
-      key: 'kahraman', name: 'Süper Kahramanlar',
+      key: 'kahraman', name: L('Süper Kahramanlar', 'Superheroes'),
       memo: { cape: 0xd32f2f, mask: 0x1565c0 },
       girl: { shirt: 0x7b1fa2, pants: 0x4a148c, outfit: { cape: 0xffd23f, mask: 0x7b1fa2 } },
       boy: { shirt: 0x1565c0, pants: 0xc62828, outfit: { cape: 0xd32f2f, mask: 0x0d47a1 } },
@@ -38,7 +38,7 @@ const HouseStyle = (() => {
       cat: null, mood: 'day', sky: ['#4a7fd0', '#cfe6ff'],
     },
     {
-      key: 'siyah', name: 'Siyah Gece Partisi',
+      key: 'siyah', name: L('Siyah Gece Partisi', 'All-Black Night Party'),
       memo: { shirt: 0x111111, glasses: 'sun' },
       girl: { shirt: 0x151515, pants: 0x111111, hair: 0x111111, shoes: 0x111111, outfit: { glasses: 'sun' } },
       boy: { shirt: 0x151515, pants: 0x222222, shoes: 0x111111, outfit: { glasses: 'sun' } },
@@ -46,7 +46,7 @@ const HouseStyle = (() => {
       cat: null, mood: 'night', sky: ['#060912', '#1a2240'],
     },
     {
-      key: 'kis', name: 'Karlı Kış Günü',
+      key: 'kis', name: L('Karlı Kış Günü', 'Snowy Winter Day'),
       memo: { hat: 'beanie', scarf: 0xd84343 },
       girl: { shirt: 0xd84343, pants: 0x37474f, outfit: { hat: 'beanie', scarf: 0x43a047 } },
       boy: { shirt: 0x43a047, pants: 0x37474f, outfit: { hat: 'beanie', scarf: 0xd84343 } },
@@ -54,7 +54,7 @@ const HouseStyle = (() => {
       cat: 'beanie', mood: 'snow', sky: ['#a9b9c9', '#e8eef2'],
     },
     {
-      key: 'uzay', name: 'Uzay Macerası',
+      key: 'uzay', name: L('Uzay Macerası', 'Space Adventure'),
       memo: { hat: 'helmet' },
       girl: { shirt: 0xeeeeee, pants: 0xcfd8dc, shoes: 0x90a4ae, outfit: { hat: 'helmet' } },
       boy: { shirt: 0xeeeeee, pants: 0xcfd8dc, shoes: 0x90a4ae, outfit: { hat: 'helmet' } },
@@ -62,7 +62,7 @@ const HouseStyle = (() => {
       cat: null, mood: 'space', sky: ['#05040f', '#1b1240'],
     },
     {
-      key: 'sato', name: 'Şato Şenliği',
+      key: 'sato', name: L('Şato Şenliği', 'Castle Festival'),
       memo: { hat: 'crown', cape: 0x6a1b9a },
       girl: { shirt: 0xf48fb1, pants: 0xec407a, outfit: { hat: 'crown', cape: 0x7b1fa2 } },
       boy: { shirt: 0x5e35b1, pants: 0x311b92, outfit: { hat: 'crown', cape: 0xc62828 } },
@@ -70,7 +70,7 @@ const HouseStyle = (() => {
       cat: 'crown', mood: 'warm', sky: ['#7a9fd8', '#f3e0ff'],
     },
     {
-      key: 'plaj', name: 'Evde Plaj Günü',
+      key: 'plaj', name: L('Evde Plaj Günü', 'Beach Day at Home'),
       memo: { hat: 'sunhat', glasses: 'sun', lei: true },
       girl: { shirt: 0xffeb3b, pants: 0x26c6da, outfit: { hat: 'sunhat', glasses: 'sun', lei: true } },
       boy: { shirt: 0xff7043, pants: 0x26a69a, outfit: { glasses: 'sun', lei: true } },
@@ -229,7 +229,7 @@ const HouseStyle = (() => {
         const tri = new THREE.Shape([new THREE.Vector2(-0.8, 0), new THREE.Vector2(0.8, 0), new THREE.Vector2(0, -1.4)]);
         B.add(new THREE.ShapeGeometry(tri), Art.std([0xff4f9a, 0x4fc3ff, 0xffd84f, 0x7dff7a][i % 4], { side: THREE.DoubleSide }), x0 + 2 + i * 2.8, RH - 3 - Math.sin(i / 13 * Math.PI) * 1.2, -fz + 0.8, { cast: false });
       }
-      if (roomIndex === 0) B.add(new THREE.PlaneGeometry(16, 2.6), new THREE.MeshStandardMaterial({ map: textTex('İYİ Kİ DOĞDUN!', '#ffd84f', '#c2185b'), emissive: 0x332200 }), x0 + RW / 2, 23, -fz + 0.2, { cast: false });
+      if (roomIndex === 0) B.add(new THREE.PlaneGeometry(16, 2.6), new THREE.MeshStandardMaterial({ map: textTex(L('İYİ Kİ DOĞDUN!', 'HAPPY BIRTHDAY!'), '#ffd84f', '#c2185b'), emissive: 0x332200 }), x0 + RW / 2, 23, -fz + 0.2, { cast: false });
       for (let i = 0; i < 2; i++) { const s = spot(2.4, 2.4); if (!s) continue; B.box(s.x - 1, 0, s.z - 1, s.x + 1, 2, s.z + 1, Art.std([0xe53935, 0x8e24aa][i], { rough: 0.5 })); B.box(s.x - 1.05, 0.8, s.z - 0.2, s.x + 1.05, 1.2, s.z + 0.2, Art.std(0xffd84f), false); blob(scene, s.x, s.z, 1.3); }
     } else if (k === 'korsan') {
       const s = spot(4, 3);

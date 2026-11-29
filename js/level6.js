@@ -112,7 +112,7 @@ const Level6 = (() => {
     B.add(new THREE.PlaneGeometry(5, 1.2), new THREE.MeshStandardMaterial({ map: Art.canvasTex(256, 62, (g, w, h) => {
       g.fillStyle = '#ffffff'; g.fillRect(0, 0, w, h);
       g.fillStyle = '#c0392b'; g.font = 'bold 34px Trebuchet MS, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
-      g.fillText('GÜNÜN BALIĞI', w / 2, h / 2 + 2);
+      g.fillText(L('GÜNÜN BALIĞI', 'CATCH OF THE DAY'), w / 2, h / 2 + 2);
     }) }), (TK.x0 + TK.x1) / 2, 4, TK.z1 + 0.55, { cast: false });
     st.addFriend('zipir', new V3(7.8, 8, -15.5), -Math.PI / 2);
 
@@ -120,9 +120,9 @@ const Level6 = (() => {
     B.bowl({ x: -14, z: -7, r: 1.9, h: 2.4, level: 2.1, mat: Art.std(0xffc107, { rough: 0.4 }), name: 'paspas kovası' });
     B.add(new THREE.CylinderGeometry(0.1, 0.1, 9, 8), Art.std(0x8a6a3a), -13, 5, -7.6, { rz: 0.25 });
     st.addButton(2, 0, -6, { heavy: true, onChange: (on) => st.setGate(lid, on) });
-    B.lever({ x: 26, y: 0, z: 6, label: 'Kolu çek: kapı açılsın', onPull: () => {
+    B.lever({ x: 26, y: 0, z: 6, label: L('Kolu çek: kapı açılsın', 'Pull the lever: open the door'), onPull: () => {
       st.setGate(door, true);
-      UI.toast('Kapı açıldı! 🎉', 2.5);
+      UI.toast(L('Kapı açıldı! 🎉', 'The door is open! 🎉'), 2.5);
       st.updates.push(() => { if (!st.finishAt) st.finishAt = st.time + 2.2; if (st.time > st.finishAt) st.finish(); });
     } });
     // masa, sandalyeler, kasa (dekor + üstüne düşülebilir)
@@ -139,7 +139,7 @@ const Level6 = (() => {
       if (st.state !== 'play' || a.state === 'swim') return;
       for (const b of burners) {
         if (Math.hypot(a.pos.x - b.x, a.pos.z - b.z) < 1.5 && a.pos.y < 10.4 && a.pos.y > 9) {
-          UI.toast('Ah, sıcak! 🔥', 1.8);
+          UI.toast(L('Ah, sıcak! 🔥', 'Ouch, hot! 🔥'), 1.8);
           st.respawn();
           break;
         }
@@ -163,14 +163,19 @@ const Level6 = (() => {
 
     // ---------- ipuçları ----------
     const H = (tpl, s = 8) => () => UI.hint(tpl, s);
-    st.addZone(() => st.time > 0.8, H('Lokantanın mutfağındasınız! Kırmızı yanan ocak gözlerine dikkat: çok sıcak!', 8));
-    st.addZone((p, a) => a.state === 'swim' && a.water.name === 'tencere', H('Tankta biri var ama kapağı kapalı. Turuncu düğme yerde… Pofi!', 8));
-    st.addZone((p, a) => a.kind === 'pofi' && a.state === 'swim' && a.water.name === 'paspas kovası', H('Pofi: kovadan düğmeye zıpla, şiş ({ability}) ve yuvarlan!', 8));
-    st.addZone(() => st.team.some((a) => a.kind === 'zipir') && st.actor.kind === 'zipir', H('Zıpır karada yürüyebilir! Tanktan atla, kapının yanındaki kola git ve {ability} ile çek.', 10));
+    st.addZone(() => st.time > 0.8, H(L('Lokantanın mutfağındasınız! Kırmızı yanan ocak gözlerine dikkat: çok sıcak!',
+      'You\'re in the restaurant kitchen! Watch out for the glowing red burners: very hot!'), 8));
+    st.addZone((p, a) => a.state === 'swim' && a.water.name === 'tencere', H(L('Tankta biri var ama kapağı kapalı. Turuncu düğme yerde… Pofi!',
+      'Someone is in the tank, but the lid is shut. The orange button is on the floor… Pofi!'), 8));
+    st.addZone((p, a) => a.kind === 'pofi' && a.state === 'swim' && a.water.name === 'paspas kovası', H(L('Pofi: kovadan düğmeye zıpla, şiş ({ability}) ve yuvarlan!',
+      'Pofi: leap from the bucket to the button, puff up ({ability}) and roll!'), 8));
+    st.addZone(() => st.team.some((a) => a.kind === 'zipir') && st.actor.kind === 'zipir', H(L('Zıpır karada yürüyebilir! Tanktan atla, kapının yanındaki kola git ve {ability} ile çek.',
+      'Zıpır can walk on land! Jump out of the tank, go to the lever by the door and pull it with {ability}.'), 10));
 
     st.cam.bounds = [R.x0 + 0.5, 0.5, R.z0 + 0.5, R.x1 - 0.5, R.h - 0.5, R.z1 - 0.5];
-    st.title = 'Lokanta Mutfağı';
-    st.doneText = 'Zıpır kurtuldu! Dört arkadaş yeniden bir arada. Kapının ardında büyük bir parti var…';
+    st.title = L('Lokanta Mutfağı', 'The Restaurant Kitchen');
+    st.doneText = L('Zıpır kurtuldu! Dört arkadaş yeniden bir arada. Kapının ardında büyük bir parti var…',
+      'Zıpır is free! All four friends are together again. Behind the door there\'s a big party…');
     return st;
   }
 

@@ -828,15 +828,16 @@ const Level1 = (() => {
 
     // ipuçları
     const H = (tpl, s = 7) => () => UI.hint(tpl, s);
-    st.addZone(() => st.time > 0.6, H('{move} yüz. Kamerayı {look} çevirebilirsin.'));
-    st.addZone(() => st.time > 8, H('Yukarı çıkmak için {jump}, aşağı dalmak için {down}.'));
-    st.addZone((p, a) => st.time > 4 && a.canLeap && a.water.name === 'akvaryum', H('Yüzeydeyken {jump} ile zıpla! Noktalar nereye düşeceğini gösterir.', 9));
-    st.addZone(() => st.time > 26, H('{ability} ile hızla atılabilirsin!', 5));
-    st.addZone((p, a) => a.state === 'land', H('Karada kuruyorsun! {jump} ile çırpınıp bir suya geri zıpla.', 6));
-    st.addZone((p, a) => a.state === 'swim' && a.water.name === 'kap', H('Şşş… Kedi Pamuk uyuyor. Yerde çok çırpınırsan uyanır!', 6));
-    st.addZone((p, a) => a.state === 'swim' && a.water.name === 'havuz', H('Akan suyun altına gel ve {jump} tuşunu basılı tutarak yukarı yüz!', 8));
-    st.addZone((p, a) => a.state === 'swim' && a.water.name === 'üst kâse', H('Pencereye doğru! Önce sehpadaki vazoya zıpla.', 6));
-    st.addZone((p, a) => a.state === 'swim' && a.water.name === 'tepsi', H('Şimdi pencereden dışarıdaki yağmur borusuna atla!', 6));
+    st.addZone(() => st.time > 0.6, H(L('{move} yüz. Kamerayı {look} çevirebilirsin.', 'Swim {move}. You can turn the camera {look}.')));
+    st.addZone(() => st.time > 8, H(L('Yukarı çıkmak için {jump}, aşağı dalmak için {down}.', '{jump} to go up, {down} to dive down.')));
+    st.addZone((p, a) => st.time > 4 && a.canLeap && a.water.name === 'akvaryum', H(L('Yüzeydeyken {jump} ile zıpla! Noktalar nereye düşeceğini gösterir.',
+      'At the surface, press {jump} to leap! The dots show where you will land.'), 9));
+    st.addZone(() => st.time > 26, H(L('{ability} ile hızla atılabilirsin!', '{ability} makes you dash!'), 5));
+    st.addZone((p, a) => a.state === 'land', H(L('Karada kuruyorsun! {jump} ile çırpınıp bir suya geri zıpla.', 'You\'re drying out on land! Flap with {jump} and hop back into water.'), 6));
+    st.addZone((p, a) => a.state === 'swim' && a.water.name === 'kap', H(L('Şşş… Kedi Pamuk uyuyor. Yerde çok çırpınırsan uyanır!', 'Shhh… Pamuk the cat is asleep. Flap around on the floor too much and she wakes up!'), 6));
+    st.addZone((p, a) => a.state === 'swim' && a.water.name === 'havuz', H(L('Akan suyun altına gel ve {jump} tuşunu basılı tutarak yukarı yüz!', 'Get under the falling water and hold {jump} to swim up it!'), 8));
+    st.addZone((p, a) => a.state === 'swim' && a.water.name === 'üst kâse', H(L('Pencereye doğru! Önce sehpadaki vazoya zıpla.', 'Head for the window! First leap into the vase on the table.'), 6));
+    st.addZone((p, a) => a.state === 'swim' && a.water.name === 'tepsi', H(L('Şimdi pencereden dışarıdaki yağmur borusuna atla!', 'Now jump out the window into the drainpipe!'), 6));
     st.addZone((p) => Math.hypot(p.x - PIPE.x, p.z - PIPE.z) < 1.9 && p.y < PIPE.top + 0.6 && p.y > PIPE.top - 3, () => {
       UI.hint(null);
       st.finish();
@@ -854,7 +855,7 @@ const Level1 = (() => {
       if (awake >= 1 && swipeT < 0 && near) {
         swipeT = 0;
         Sound.play('meow');
-        UI.toast('Miyav! Pamuk uyandı!', 2);
+        UI.toast(L('Miyav! Pamuk uyandı!', 'Meow! Pamuk woke up!'), 2);
       }
       if (swipeT >= 0) {
         swipeT += dt;
@@ -871,8 +872,8 @@ const Level1 = (() => {
       st.cam.bounds = [-35.3, 0.6, -23.3, out ? 46 : 35.3, 29.3, 23.3];
     });
 
-    st.title = 'Memo\'nun Evi';
-    st.doneText = 'Memo pencereden kaçtı ve yağmur borusuna atladı!';
+    st.title = L('Memo\'nun Evi', 'Memo\'s Home');
+    st.doneText = L('Memo pencereden kaçtı ve yağmur borusuna atladı!', 'Memo escaped through the window and jumped into the drainpipe!');
     return st;
   }
 

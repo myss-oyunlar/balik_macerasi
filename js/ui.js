@@ -15,56 +15,60 @@ const UI = (() => {
   }
 
   // ---------- tuş adları: oyuncunun o an kullandığı girişe göre ----------
+  // İpuçlarında {move}, {look} cümlenin içine oturur: "{move} yüz" / "Swim {move}".
   const KEYS = {
     kb: {
-      move: '<kbd>W A S D</kbd>', jump: '<kbd>Boşluk</kbd>', down: '<kbd>Shift</kbd>', ability: '<kbd>E</kbd>',
-      switch: '<kbd>Q</kbd>', look: 'fareyi sürükleyerek', pause: '<kbd>Esc</kbd>',
+      move: L('<kbd>W A S D</kbd> ile', 'with <kbd>W A S D</kbd>'), jump: L('<kbd>Boşluk</kbd>', '<kbd>Space</kbd>'), down: '<kbd>Shift</kbd>', ability: '<kbd>E</kbd>',
+      switch: '<kbd>Q</kbd>', look: L('fareyi sürükleyerek', 'by dragging the mouse'), pause: '<kbd>Esc</kbd>',
     },
     pad: {
-      move: 'sol çubukla', jump: '<kbd>✕</kbd>', down: '<kbd>○</kbd>', ability: '<kbd>□</kbd>',
-      switch: '<kbd>△</kbd>', look: 'sağ çubukla', pause: '<kbd>Options</kbd>',
+      move: L('sol çubukla', 'with the left stick'), jump: '<kbd>✕</kbd>', down: '<kbd>○</kbd>', ability: '<kbd>□</kbd>',
+      switch: '<kbd>△</kbd>', look: L('sağ çubukla', 'with the right stick'), pause: '<kbd>Options</kbd>',
     },
     touch: {
-      move: 'soldaki çubukla', jump: '<kbd>⤒</kbd>', down: '<kbd>⤓</kbd>', ability: '<kbd>★</kbd>',
-      switch: '<kbd>⇄</kbd>', look: 'sağ tarafta parmağını kaydırarak', pause: '<kbd>❚❚</kbd>',
+      move: L('soldaki çubukla', 'with the left stick'), jump: '<kbd>⤒</kbd>', down: '<kbd>⤓</kbd>', ability: '<kbd>★</kbd>',
+      switch: '<kbd>⇄</kbd>', look: L('sağ tarafta parmağını kaydırarak', 'by sliding a finger on the right'), pause: '<kbd>❚❚</kbd>',
     },
   };
   function fill(tpl) {
     const k = KEYS[Input.device] || KEYS.kb;
     const s = tpl.replace(/\{(\w+)\}/g, (m, n) => k[n] || m);
-    return s.charAt(0).toLocaleUpperCase('tr') + s.slice(1);
+    // ilk harf büyük (HTML etiketiyle başlıyorsa dokunulmaz)
+    return s.charAt(0).toLocaleUpperCase(Lang.current) + s.slice(1);
   }
 
   function controlsHTML() {
     const k = (s) => `<span class="k">${s}</span>`;
     const ps = (c, s) => `<span class="ps ${c}">${s}</span>`;
+    const swim = L('Yüz', 'Swim'), up = L('Yukarı, zıpla', 'Up, jump'), dive = L('Aşağı dal', 'Dive down');
+    const ability = L('Yetenek', 'Ability'), swap = L('Balık değiştir', 'Switch fish'), cam = L('Kamera', 'Camera'), pause = L('Duraklat', 'Pause');
     return `
-      <div class="c-kb"><h3>⌨️ Klavye + Fare</h3><table>
-        <tr><td>Yüz</td><td>${k('W')}${k('A')}${k('S')}${k('D')} / oklar</td></tr>
-        <tr><td>Yukarı, zıpla</td><td>${k('Boşluk')}</td></tr>
-        <tr><td>Aşağı dal</td><td>${k('Shift')} / ${k('C')}</td></tr>
-        <tr><td>Yetenek</td><td>${k('E')}</td></tr>
-        <tr><td>Balık değiştir</td><td>${k('Q')} / ${k('1')}–${k('4')}</td></tr>
-        <tr><td>Kamera</td><td>fareyle sürükle, tekerlekle yaklaş</td></tr>
-        <tr><td>Duraklat</td><td>${k('Esc')} &nbsp; Ses: ${k('M')}</td></tr>
+      <div class="c-kb"><h3>⌨️ ${L('Klavye + Fare', 'Keyboard + Mouse')}</h3><table>
+        <tr><td>${swim}</td><td>${k('W')}${k('A')}${k('S')}${k('D')} / ${L('oklar', 'arrows')}</td></tr>
+        <tr><td>${up}</td><td>${k(L('Boşluk', 'Space'))}</td></tr>
+        <tr><td>${dive}</td><td>${k('Shift')} / ${k('C')}</td></tr>
+        <tr><td>${ability}</td><td>${k('E')}</td></tr>
+        <tr><td>${swap}</td><td>${k('Q')} / ${k('1')}–${k('4')}</td></tr>
+        <tr><td>${cam}</td><td>${L('fareyle sürükle, tekerlekle yaklaş', 'drag with the mouse, zoom with the wheel')}</td></tr>
+        <tr><td>${pause}</td><td>${k('Esc')} &nbsp; ${L('Ses', 'Sound')}: ${k('M')}</td></tr>
       </table></div>
-      <div class="c-touch"><h3>📱 Dokunmatik</h3><table>
-        <tr><td>Yüz</td><td>soldaki çubuk</td></tr>
-        <tr><td>Yukarı, zıpla</td><td>${k('⤒')}</td></tr>
-        <tr><td>Aşağı dal</td><td>${k('⤓')}</td></tr>
-        <tr><td>Yetenek</td><td>${k('★')}</td></tr>
-        <tr><td>Balık değiştir</td><td>${k('⇄')} ya da üstteki resimler</td></tr>
-        <tr><td>Kamera</td><td>sağ tarafta parmağını kaydır</td></tr>
-        <tr><td>Duraklat</td><td>${k('❚❚')}</td></tr>
+      <div class="c-touch"><h3>📱 ${L('Dokunmatik', 'Touch')}</h3><table>
+        <tr><td>${swim}</td><td>${L('soldaki çubuk', 'left stick')}</td></tr>
+        <tr><td>${up}</td><td>${k('⤒')}</td></tr>
+        <tr><td>${dive}</td><td>${k('⤓')}</td></tr>
+        <tr><td>${ability}</td><td>${k('★')}</td></tr>
+        <tr><td>${swap}</td><td>${k('⇄')} ${L('ya da üstteki resimler', 'or the pictures at the top')}</td></tr>
+        <tr><td>${cam}</td><td>${L('sağ tarafta parmağını kaydır', 'slide a finger on the right')}</td></tr>
+        <tr><td>${pause}</td><td>${k('❚❚')}</td></tr>
       </table></div>
-      <div class="c-pad"><h3>🎮 PlayStation kolu</h3><table>
-        <tr><td>Yüz</td><td>sol çubuk / yön tuşları</td></tr>
-        <tr><td>Yukarı, zıpla</td><td>${ps('x', '✕')} / R2</td></tr>
-        <tr><td>Aşağı dal</td><td>${ps('o', '○')} / L2</td></tr>
-        <tr><td>Yetenek</td><td>${ps('s', '□')}</td></tr>
-        <tr><td>Balık değiştir</td><td>${ps('t', '△')} / L1 R1</td></tr>
-        <tr><td>Kamera</td><td>sağ çubuk</td></tr>
-        <tr><td>Duraklat</td><td>Options</td></tr>
+      <div class="c-pad"><h3>🎮 ${L('PlayStation kolu', 'PlayStation controller')}</h3><table>
+        <tr><td>${swim}</td><td>${L('sol çubuk / yön tuşları', 'left stick / D-pad')}</td></tr>
+        <tr><td>${up}</td><td>${ps('x', '✕')} / R2</td></tr>
+        <tr><td>${dive}</td><td>${ps('o', '○')} / L2</td></tr>
+        <tr><td>${ability}</td><td>${ps('s', '□')}</td></tr>
+        <tr><td>${swap}</td><td>${ps('t', '△')} / L1 R1</td></tr>
+        <tr><td>${cam}</td><td>${L('sağ çubuk', 'right stick')}</td></tr>
+        <tr><td>${pause}</td><td>Options</td></tr>
       </table></div>`;
   }
 
@@ -120,7 +124,7 @@ const UI = (() => {
     showScreen(`
       <div class="title-wrap">
         <div>
-          <div class="logo"><div class="l1">Balık Memo</div><div class="l2">ve Arkadaşları</div></div>
+          <div class="logo"><div class="l1">${L('Balık Memo', 'Memo the Fish')}</div><div class="l2">${L('ve Arkadaşları', 'and Friends')}</div></div>
           <div class="menu" id="title-menu"></div>
         </div>
         <div class="controls" id="controls">${controlsHTML()}</div>
@@ -137,7 +141,7 @@ const UI = (() => {
   // Bölüm haritası. worlds: [{name, levels: [{n, name, story, done, pearls, open, next, pick}]}]
   function levelMap(worlds, onBack) {
     const COLS = 5;
-    let html = '<div class="card map"><h2>Bölümler</h2><div id="map-name" class="map-name"></div>';
+    let html = `<div class="card map"><h2>${L('Bölümler', 'Levels')}</h2><div id="map-name" class="map-name"></div>`;
     for (const w of worlds) {
       html += `<h3>${w.name}</h3><div class="map-grid">`;
       for (const l of w.levels) html += `<button class="lvl${l.done ? ' done' : ''}${l.next ? ' next' : ''}${l.story ? ' story' : ''}" ${l.open ? '' : 'disabled'} data-n="${l.n}">
@@ -153,7 +157,7 @@ const UI = (() => {
     const cols = grid ? getComputedStyle(grid).gridTemplateColumns.split(' ').length : COLS;
     menuOpts = { onCancel: onBack, cols, onSelect: (i) => {
       const l = all[i];
-      $('map-name').textContent = l ? `${l.n}. ${l.name}${l.story ? '  ★ hikâye' : ''}` : '';
+      $('map-name').textContent = l ? `${l.n}. ${l.name}${l.story ? L('  ★ hikâye', '  ★ story') : ''}` : '';
     } };
     screen.querySelectorAll('.lvl').forEach((b, i) => {
       b.addEventListener('click', () => { if (!b.disabled) { Sound.unlock(); Sound.play('ui'); all[i].pick(); } });
@@ -161,7 +165,7 @@ const UI = (() => {
       menuButtons.push(b);
     });
     const back = document.createElement('button');
-    back.textContent = '← Geri';
+    back.textContent = L('← Geri', '← Back');
     back.addEventListener('click', () => { Sound.play('ui'); onBack(); });
     $('map-menu').appendChild(back);
     menuButtons.push(back);

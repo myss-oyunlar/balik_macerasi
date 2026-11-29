@@ -221,15 +221,17 @@ const Level3 = (() => {
 
     // ---------- ipuçları ----------
     const H = (tpl, s = 7) => () => UI.hint(tpl, s);
-    st.addZone(() => st.time > 0.8, H('Bahçedesin! Komşunun penceresinde bir fanus var… Pofi orada olabilir mi?', 7));
-    st.addZone((p, a) => a.state === 'swim' && a.water.name === 'el arabası', H('Çimende fıskiyenin ıslattığı yerde kurumazsın. Kargaya dikkat: yerde fazla oyalanma!', 8));
-    st.addZone((p, a) => a.state === 'swim' && a.water.name === 'hortum', H('Hortumun fışkırttığı suya gir ve {jump} tuşunu basılı tut!', 7));
-    st.addZone((p, a) => a.state === 'swim' && a.water.name === 'kuş banyosu', H('Şimdi penceredeki saksıya zıpla!', 5));
-    st.addZone((p, a) => a.state === 'swim' && a.water.name === 'saksı', H('Fanusta biri var! Hadi yanına zıpla!', 5));
+    st.addZone(() => st.time > 0.8, H(L('Bahçedesin! Komşunun penceresinde bir fanus var… Pofi orada olabilir mi?',
+      'You\'re in the garden! There\'s a fishbowl in the neighbour\'s window… Could Pofi be there?'), 7));
+    st.addZone((p, a) => a.state === 'swim' && a.water.name === 'el arabası', H(L('Çimende fıskiyenin ıslattığı yerde kurumazsın. Kargaya dikkat: yerde fazla oyalanma!',
+      'You won\'t dry out where the sprinkler wets the grass. Watch out for the crow: don\'t stay on the ground too long!'), 8));
+    st.addZone((p, a) => a.state === 'swim' && a.water.name === 'hortum', H(L('Hortumun fışkırttığı suya gir ve {jump} tuşunu basılı tut!', 'Get into the hose\'s spray and hold {jump}!'), 7));
+    st.addZone((p, a) => a.state === 'swim' && a.water.name === 'kuş banyosu', H(L('Şimdi penceredeki saksıya zıpla!', 'Now leap into the flowerpot on the window!'), 5));
+    st.addZone((p, a) => a.state === 'swim' && a.water.name === 'saksı', H(L('Fanusta biri var! Hadi yanına zıpla!', 'Someone is in the fishbowl! Leap over to them!'), 5));
 
     st.cam.bounds = [-200, 0.5, -200, 200, 200, 200];
-    st.title = 'Bahçe';
-    st.doneText = 'Pofi kurtuldu! Artık iki arkadaş birlikte. Sırada Pofi\'nin evinden kaçmak var.';
+    st.title = L('Bahçe', 'The Garden');
+    st.doneText = L('Pofi kurtuldu! Artık iki arkadaş birlikte. Sırada Pofi\'nin evinden kaçmak var.', 'Pofi is free! Now two friends are together. Next: escaping from Pofi\'s house.');
     return st;
   }
 

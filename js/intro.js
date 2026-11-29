@@ -153,17 +153,17 @@ const Intro = (() => {
       scene,
       music: (rt, ev) => (ev[6] === undefined ? 'reef' : 'sad'),
       captions: [
-        { who: 'Memo', text: 'Merhaba! Ben Memo. Bir palyaço balığıyım.', after: 0.8 },
-        { who: 'Memo', text: 'Bunlar da benim en iyi arkadaşlarım.', after: 0.8 },
-        { who: 'Memo', text: 'Bu Pofi. Balon balığı. Korkunca kocaman şişer!', after: 0.6 },
-        { who: 'Memo', text: 'Bu Kanat. Uçan balık. Sudan fırlayıp süzülebilir!', after: 0.6 },
-        { who: 'Memo', text: 'Bu da Zıpır. Çamur zıplayanı. Karada bile yürüyebilir!', after: 0.6 },
-        { who: 'Memo', text: 'Her gün birlikte yüzer, birlikte oynardık…', after: 0.8 },
-        { who: 'Memo', text: 'Ama bir gün…', after: 1.2 },
+        { who: 'Memo', text: L('Merhaba! Ben Memo. Bir palyaço balığıyım.', 'Hi! I\'m Memo. I\'m a clownfish.'), after: 0.8 },
+        { who: 'Memo', text: L('Bunlar da benim en iyi arkadaşlarım.', 'And these are my best friends.'), after: 0.8 },
+        { who: 'Memo', text: L('Bu Pofi. Balon balığı. Korkunca kocaman şişer!', 'This is Pofi. A pufferfish. When scared, Pofi puffs up huge!'), after: 0.6 },
+        { who: 'Memo', text: L('Bu Kanat. Uçan balık. Sudan fırlayıp süzülebilir!', 'This is Kanat. A flying fish. Kanat can leap out of the water and glide!'), after: 0.6 },
+        { who: 'Memo', text: L('Bu da Zıpır. Çamur zıplayanı. Karada bile yürüyebilir!', 'And this is Zıpır. A mudskipper. Zıpır can even walk on land!'), after: 0.6 },
+        { who: 'Memo', text: L('Her gün birlikte yüzer, birlikte oynardık…', 'Every day we swam together and played together…'), after: 0.8 },
+        { who: 'Memo', text: L('Ama bir gün…', 'But one day…'), after: 1.2 },
         // dalgıç iyice inmeden bir sonraki yazı gelmesin
-        { who: 'Memo', text: 'Yukarıdan kocaman biri geldi!', after: 0.3, ready: (rt, ev) => since(ev[6], rt) > 3.8 },
+        { who: 'Memo', text: L('Yukarıdan kocaman biri geldi!', 'Someone huge came down from above!'), after: 0.3, ready: (rt, ev) => since(ev[6], rt) > 3.8 },
         // ağ hepsini yakalamadan gelmesin
-        { who: 'Memo', text: 'Bizi ağıyla yakaladı!', after: 0.2, ready: () => caught.every(Boolean) },
+        { who: 'Memo', text: L('Bizi ağıyla yakaladı!', 'He caught us in his net!'), after: 0.2, ready: () => caught.every(Boolean) },
       ],
       // son yazıdan sonra ağ yukarı çekilir, sonra çekim biter
       done: (rt, ev, dis) => since(dis[8], rt) > 3.2,
@@ -335,8 +335,8 @@ const Intro = (() => {
     return {
       scene, music: () => 'sad',
       captions: [
-        { who: 'Memo', text: 'Sonra bizi bir kutuya koydu.', after: 0.4 },
-        { who: 'Memo', text: 'Her yer kapkaranlık oldu…', after: 0.3, ready: (rt, ev) => lidK(rt, ev) >= 1 },
+        { who: 'Memo', text: L('Sonra bizi bir kutuya koydu.', 'Then he put us in a box.'), after: 0.4 },
+        { who: 'Memo', text: L('Her yer kapkaranlık oldu…', 'Everything went dark…'), after: 0.3, ready: (rt, ev) => lidK(rt, ev) >= 1 },
       ],
       done: (rt, ev, dis) => since(dis[1], rt) > 1.0,
       update(rt, dt, ev) {
@@ -377,7 +377,7 @@ const Intro = (() => {
     const sign = new THREE.Mesh(new THREE.PlaneGeometry(8, 1.6), new THREE.MeshStandardMaterial({ map: Art.canvasTex(512, 102, (g, w, h) => {
       g.fillStyle = '#ffcf4a'; g.fillRect(0, 0, w, h);
       g.fillStyle = '#c0392b'; g.font = 'bold 64px Trebuchet MS, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
-      g.fillText('HAYVAN DÜKKÂNI', w / 2, h / 2 + 4);
+      g.fillText(L('HAYVAN DÜKKÂNI', 'PET SHOP'), w / 2, h / 2 + 4);
     }), emissive: 0x332200, roughness: 0.6 }));
     sign.position.set(0, 9.2, -3.9);
     scene.add(sign);
@@ -431,10 +431,10 @@ const Intro = (() => {
     return {
       scene, music: () => 'sad',
       captions: [
-        { who: 'Memo', text: 'Kendimizi bir hayvan dükkânında bulduk.', after: 0.5 },
-        { who: 'Memo', text: 'Sonra herkes bizi ayrı ayrı evlere götürdü…', after: 0.5 },
+        { who: 'Memo', text: L('Kendimizi bir hayvan dükkânında bulduk.', 'We found ourselves in a pet shop.'), after: 0.5 },
+        { who: 'Memo', text: L('Sonra herkes bizi ayrı ayrı evlere götürdü…', 'Then people took each of us to a different home…'), after: 0.5 },
         // poşetler gitmeden gelmesin
-        { who: 'Memo', text: 'Arkadaşlarım… Nereye gittiniz?', after: 0.2, ready: (rt, ev) => since(ev[1], rt) > 4.4 },
+        { who: 'Memo', text: L('Arkadaşlarım… Nereye gittiniz?', 'My friends… Where did you go?'), after: 0.2, ready: (rt, ev) => since(ev[1], rt) > 4.4 },
       ],
       done: (rt, ev, dis) => since(dis[2], rt) > 1.2,
       update(rt, dt, ev) {
@@ -472,10 +472,10 @@ const Intro = (() => {
     return {
       scene, music: () => 'home',
       captions: [
-        { who: 'Memo', text: 'Beni bir evde, bir akvaryuma koydular.', after: 0.5 },
-        { who: 'Memo', text: 'Ama odanın öbür ucunda açık bir pencere var. Dışarıda da bir yağmur borusu…', after: 0.5 },
+        { who: 'Memo', text: L('Beni bir evde, bir akvaryuma koydular.', 'They put me in an aquarium in a house.'), after: 0.5 },
+        { who: 'Memo', text: L('Ama odanın öbür ucunda açık bir pencere var. Dışarıda da bir yağmur borusu…', 'But there\'s an open window across the room. And outside, a drainpipe…'), after: 0.5 },
         // kamera pencereye varmadan gelmesin
-        { who: 'Memo', text: 'Arkadaşlarımı bulacağım. Hep birlikte denize döneceğiz!', after: 0.2, ready: (rt, ev) => since(ev[1], rt) > 4.4 },
+        { who: 'Memo', text: L('Arkadaşlarımı bulacağım. Hep birlikte denize döneceğiz!', 'I\'ll find my friends. We\'ll all go back to the sea together!'), after: 0.2, ready: (rt, ev) => since(ev[1], rt) > 4.4 },
       ],
       done: (rt, ev, dis) => since(dis[2], rt) > 0.5 && since(ev[2], rt) > 4.6,
       update(rt, dt, ev) {

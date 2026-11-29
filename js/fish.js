@@ -4,10 +4,10 @@
 // Her model +Z yönüne bakar; gövde ve yüzgeçler gölgelendiricide kuyruğa doğru kıvrılır.
 const Fish = (() => {
   const KINDS = {
-    memo:  { name: 'Memo',  species: 'Palyaço balığı',    length: 1.0 },
-    pofi:  { name: 'Pofi',  species: 'Balon balığı',      length: 1.0 },
-    kanat: { name: 'Kanat', species: 'Uçan balık',        length: 1.15 },
-    zipir: { name: 'Zıpır', species: 'Çamur zıplayanı',   length: 1.1 },
+    memo:  { name: 'Memo',  species: L('Palyaço balığı', 'Clownfish'),      length: 1.0 },
+    pofi:  { name: 'Pofi',  species: L('Balon balığı', 'Pufferfish'),       length: 1.0 },
+    kanat: { name: 'Kanat', species: L('Uçan balık', 'Flying fish'),        length: 1.15 },
+    zipir: { name: 'Zıpır', species: L('Çamur zıplayanı', 'Mudskipper'),    length: 1.1 },
   };
 
   // ---------- gövde profili ----------

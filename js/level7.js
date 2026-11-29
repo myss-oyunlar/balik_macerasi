@@ -65,7 +65,7 @@ const Level7 = (() => {
     B.add(new THREE.PlaneGeometry(26, 3.6), new THREE.MeshStandardMaterial({ map: Art.canvasTex(1024, 140, (g, w, h) => {
       g.fillStyle = '#ffd84f'; g.fillRect(0, 0, w, h);
       g.fillStyle = '#c2185b'; g.font = 'bold 96px Trebuchet MS, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
-      g.fillText('İYİ Kİ DOĞDUN!', w / 2, h / 2 + 6);
+      g.fillText(L('İYİ Kİ DOĞDUN!', 'HAPPY BIRTHDAY!'), w / 2, h / 2 + 6);
     }), emissive: 0x332200 }), 0, 17, R.z0 + 0.1, { cast: false });
     // flama dizileri
     for (const z of [-10, 0, 10]) {
@@ -173,9 +173,9 @@ const Level7 = (() => {
         filled++;
         Sound.play('gate');
         const left = 4 - filled;
-        UI.toast(`${Fish.KINDS[a.kind].name} ${w.name.split(' ')[1]}. akvaryuma yerleşti!`, 2.2);
+        UI.toast(L(`${Fish.KINDS[a.kind].name} ${w.name.split(' ')[1]}. akvaryuma yerleşti!`, `${Fish.KINDS[a.kind].name} settled into aquarium ${w.name.split(' ')[1]}!`), 2.2);
         if (left > 0) {
-          UI.hint(`Kapak kapandı. ${left} balık kaldı: {switch} ile başka bir balığa geç.`, 6);
+          UI.hint(L(`Kapak kapandı. ${left} balık kaldı: {switch} ile başka bir balığa geç.`, `The lid closed. ${left} fish to go: press {switch} to switch to another fish.`), 6);
           const next = st.team.findIndex((o) => !tanks.some((t) => t.owner === o));
           if (next >= 0) setTimeout(() => st.switchTo(next), 600);
         }
@@ -190,7 +190,7 @@ const Level7 = (() => {
       st.state = 'cutscene';
       cut = { t: 0, from: tanks.map((w) => w.owner.pos.clone()) };
       UI.hint(null);
-      UI.caption('Memo', 'Dördümüz de yerleştik! Şimdi hep birlikte… bardaklara!');
+      UI.caption('Memo', L('Dördümüz de yerleştik! Şimdi hep birlikte… bardaklara!', 'All four of us are in! Now all together… into the glasses!'));
       Sound.play('rescue');
       for (const w of tanks) { w.lid.visible = false; }
       for (let i = 0; i < 4; i++) {
@@ -226,7 +226,7 @@ const Level7 = (() => {
         }
         a.model.root.visible = true;
       });
-      if (t > 2.8 && t - dt <= 2.8) UI.caption('Memo', 'Eyvah! Misafirler bardakları kaptı…');
+      if (t > 2.8 && t - dt <= 2.8) UI.caption('Memo', L('Eyvah! Misafirler bardakları kaptı…', 'Uh-oh! The guests grabbed the glasses…'));
       // 3-5.5 sn: eller iner, bardakları alır, yukarı kaldırır
       arms.forEach((arm, i) => {
         const cup = cups[i];
@@ -244,18 +244,19 @@ const Level7 = (() => {
         }
       });
       for (const w of tanks) w.owner.sync(0);
-      if (t > 4.6 && t - dt <= 4.6) { UI.caption('', 'Glu glu glu!'); Sound.play('gulp'); }
+      if (t > 4.6 && t - dt <= 4.6) { UI.caption('', L('Glu glu glu!', 'Gulp gulp gulp!')); Sound.play('gulp'); }
       // 6 sn: ekran kararır, 5 saniye karanlık
       if (t > 6 && t - dt <= 6) { UI.fade(true); UI.caption('', '…'); Sound.stopMusic(); }
-      if (t > 8.5 && t - dt <= 8.5) UI.caption('', '… birkaç saat sonra …');
+      if (t > 8.5 && t - dt <= 8.5) UI.caption('', L('… birkaç saat sonra …', '… a few hours later …'));
       if (t > 11 && t - dt <= 11) { UI.caption(null); st.finish(); }
     });
 
-    st.addZone(() => st.time > 0.8, () => UI.hint('Dört akvaryum, dört balık! Her akvaryuma bir balık girsin. Giren balığın üstüne kapak kapanır, oradan çıkamaz.', 10));
-    st.addZone((p, a) => a.kind === 'kanat' && a.state === 'swim' && a.water.name === 'buz kovası', () => UI.hint('Kanat: köşedeki vazoda bir inci parlıyor. Süzülerek ulaşabilirsin!', 6));
+    st.addZone(() => st.time > 0.8, () => UI.hint(L('Dört akvaryum, dört balık! Her akvaryuma bir balık girsin. Giren balığın üstüne kapak kapanır, oradan çıkamaz.',
+      'Four aquariums, four fish! One fish goes into each aquarium. A lid closes over each one, and it can\'t get out again.'), 10));
+    st.addZone((p, a) => a.kind === 'kanat' && a.state === 'swim' && a.water.name === 'buz kovası', () => UI.hint(L('Kanat: köşedeki vazoda bir inci parlıyor. Süzülerek ulaşabilirsin!', 'Kanat: a pearl is shining in the vase in the corner. You can glide there!'), 6));
 
     st.cam.bounds = [R.x0 + 0.5, 0.5, R.z0 + 0.5, R.x1 - 0.5, R.h - 0.5, R.z1 - 0.5];
-    st.title = 'Dört Akvaryum';
+    st.title = L('Dört Akvaryum', 'Four Aquariums');
     st.autoNext = true;          // kararmadan sonra kart göstermeden tuvalete geç
     return st;
   }

@@ -247,7 +247,7 @@ const People = (() => {
         if (st.state === 'play' && grab < 0 && a.state !== 'swim' && a.pos.y < 10 && Math.hypot(a.pos.x - kid.position.x, a.pos.z - kid.position.z) < 3) {
           grab = 0;
           kid.rotation.y = Math.atan2(a.pos.x - kid.position.x, a.pos.z - kid.position.z);
-          UI.toast(`${d.name}: Aa, minik balık! Seni suyuna koyayım.`, 2.6);
+          UI.toast(L(`${d.name}: Aa, minik balık! Seni suyuna koyayım.`, `${d.name}: Oh, a little fish! Let me put you back in your water.`), 2.6);
           Sound.play('pickup');
           st.respawn();
         }

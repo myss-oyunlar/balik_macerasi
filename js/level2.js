@@ -20,7 +20,7 @@ const Level2 = (() => {
       // borunun üstündeki yazı
       g.fillStyle = 'rgba(40,90,160,0.75)';
       g.font = 'bold 30px Trebuchet MS, sans-serif';
-      g.fillText('Ø110  PVC  ATIK SU', 120, h * 0.78);
+      g.fillText(L('Ø110  PVC  ATIK SU', 'Ø110  PVC  WASTE WATER'), 120, h * 0.78);
       g.fillStyle = 'rgba(60,70,60,0.25)';
       for (let i = 0; i < 25; i++) { g.beginPath(); g.ellipse(Math.random() * w, h * (0.35 + Math.random() * 0.3), 8 + Math.random() * 14, 3, 0, 0, 7); g.fill(); }
     });
@@ -68,10 +68,10 @@ const Level2 = (() => {
     scene.background = new THREE.Color(0x050608);
     scene.fog = new THREE.Fog(0x0a0c10, 14, 46);
     const curve = makeCurve();
-    const L = curve.getLength();
+    const pathLen = curve.getLength();
 
     // ---------- yol çerçeveleri (alt yön yerçekimine doğru) ----------
-    const N = Math.ceil(L * 2);
+    const N = Math.ceil(pathLen * 2);
     const frames = [];
     let B = new THREE.Vector3(0, 0, -1);
     for (let i = 0; i <= N; i++) {
@@ -87,7 +87,7 @@ const Level2 = (() => {
       frames.push({ p, T, B: B.clone(), S, horiz });
     }
     function frameAt(s) {
-      const f = Math.max(0, Math.min(N, s / L * N));
+      const f = Math.max(0, Math.min(N, s / pathLen * N));
       const i = Math.floor(f), k = f - i;
       const a = frames[i], b = frames[Math.min(N, i + 1)];
       return {
@@ -100,19 +100,19 @@ const Level2 = (() => {
 
     // ---------- boru ----------
     const tex = pipeTex();
-    tex.repeat.set(L / 9, 1);
+    tex.repeat.set(pathLen / 9, 1);
     tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
     const tubeMat = new THREE.MeshStandardMaterial({ color: 0xb8c0c8, map: tex, side: THREE.BackSide, roughness: 0.55, metalness: 0.05, envMap: Art.env, envMapIntensity: 0.12 });
-    const tube = new THREE.Mesh(new THREE.TubeGeometry(curve, Math.ceil(L * 1.5), R, 28, false), tubeMat);
+    const tube = new THREE.Mesh(new THREE.TubeGeometry(curve, Math.ceil(pathLen * 1.5), R, 28, false), tubeMat);
     tube.receiveShadow = true;
     scene.add(tube);
 
     // borunun dibinde akan su şeridi
     const waterGeo = new THREE.BufferGeometry();
-    const WS = Math.ceil(L * 1.5), WA = 10;
+    const WS = Math.ceil(pathLen * 1.5), WA = 10;
     const wpos = [], wuv = [], widx = [];
     for (let i = 0; i <= WS; i++) {
-      const s = i / WS * L, f = frameAt(s);
+      const s = i / WS * pathLen, f = frameAt(s);
       for (let j = 0; j <= WA; j++) {
         const th = -0.75 + 1.5 * j / WA;
         const q = f.p.clone().addScaledVector(offDir(f, th), R - 0.06);
@@ -154,7 +154,7 @@ const Level2 = (() => {
     const headLight = new THREE.PointLight(0xfff0d0, 55, 26, 1.6);
     scene.add(headLight);
     const grates = [];
-    for (let s = 70; s < L - 20; s += 55) {
+    for (let s = 70; s < pathLen - 20; s += 55) {
       const f = frameAt(s);
       const top = f.p.clone().addScaledVector(f.B, -(R - 0.05));
       const g = new THREE.Mesh(new THREE.CircleGeometry(0.9, 24), new THREE.MeshBasicMaterial({ color: 0xfff6d8 }));
@@ -262,7 +262,7 @@ const Level2 = (() => {
       ['web', 1.6], ['cap', -0.6], ['twig', 0], ['leaf', -0.5], ['leaf', 0.5], ['web', -0.4],
     ];
     const first = 48;
-    const gap = (L - first - 40) / plan.length;
+    const gap = (pathLen - first - 40) / plan.length;
     plan.forEach(([k, th], i) => {
       const s = first + i * gap;
       if (k === 'cap') addCap(s, th);
@@ -279,7 +279,7 @@ const Level2 = (() => {
     addPearl(2, first + gap * 19.6, 2.6);
 
     // çıkış: bahçeye açılan ağız ve dışarıdan gelen ışık
-    const endF = frameAt(L);
+    const endF = frameAt(pathLen);
     const exitGlow = new THREE.Mesh(new THREE.CircleGeometry(R * 1.05, 32), new THREE.MeshBasicMaterial({ color: 0xfff8e0, fog: false }));
     exitGlow.position.copy(endF.p).addScaledVector(endF.T, 0.3);
     exitGlow.lookAt(endF.p);
@@ -290,8 +290,8 @@ const Level2 = (() => {
     scene.add(memo.root);
 
     const st = {
-      id: 2, title: 'Boru Kaydırağı', scene,
-      doneText: 'Memo borudan kayıp bahçedeki küçük havuza düştü!',
+      id: 2, title: L('Boru Kaydırağı', 'The Pipe Slide'), scene,
+      doneText: L('Memo borudan kayıp bahçedeki küçük havuza düştü!', 'Memo slid down the pipe and splashed into the little garden pond!'),
       state: 'play', timer: 0, time: 0,
       food, pearls,
       foodGot: 0, pearlsGot: [],
@@ -302,7 +302,7 @@ const Level2 = (() => {
         UI.counts(0, food.length, 0);
         UI.dry(0, false);
         Sound.startMusic('pipe');
-        UI.hint('Kaydır! {move} sağa sola kay, engellerden kaç. {jump} ile zıpla.', 7);
+        UI.hint(L('Kaydır! {move} sağa sola kay, engellerden kaç. {jump} ile zıpla.', 'Wheee! Slide left and right {move} and dodge the obstacles. {jump} to jump.'), 7);
         this.place();
       },
       place() {
@@ -361,7 +361,7 @@ const Level2 = (() => {
               this.vh = 4;
               Sound.play('bump');
               if (o.kind === 'web') { o.mesh.visible = false; if (o.ring) o.ring.visible = false; }
-              if (!this.hintedWeb && o.kind === 'web') { this.hintedWeb = true; UI.hint('Örümcek ağında yeşil halkalı boşluktan geç!', 5); }
+              if (!this.hintedWeb && o.kind === 'web') { this.hintedWeb = true; UI.hint(L('Örümcek ağında yeşil halkalı boşluktan geç!', 'Go through the gap with the green ring in the spider web!'), 5); }
             } else if (o.kind === 'web') {
               o.hit = true; Sound.play('whoosh'); o.mesh.material.opacity = 0.35; if (o.ring) o.ring.visible = false;
             }
@@ -381,14 +381,14 @@ const Level2 = (() => {
             const d = Math.abs(angleDiff(this.th, pr.th)) * R;
             if (d < 1.2) {
               pr.got = true; scene.remove(pr.m); this.pearlsGot.push(pr.id); Sound.play('pearl');
-              UI.toast('İnci buldun! ✨', 2.2);
+              UI.toast(L('İnci buldun! ✨', 'You found a pearl! ✨'), 2.2);
               UI.counts(this.foodGot, food.length, this.pearlsGot.length);
             }
           }
-          if (!this.hintedPearl && this.sPos > first + gap * 3.8) { this.hintedPearl = true; UI.hint('Tavanda bir inci parlıyor! Bir yöne basılı tut, borunun duvarına tırman.', 6); }
+          if (!this.hintedPearl && this.sPos > first + gap * 3.8) { this.hintedPearl = true; UI.hint(L('Tavanda bir inci parlıyor! Bir yöne basılı tut, borunun duvarına tırman.', 'A pearl is shining on the ceiling! Hold one direction to ride up the pipe wall.'), 6); }
 
-          if (this.sPos >= L - 1) {
-            this.sPos = L - 1;
+          if (this.sPos >= pathLen - 1) {
+            this.sPos = pathLen - 1;
             this.state = 'done';
             this.timer = 0;
             Sound.play('splash');
@@ -418,7 +418,7 @@ const Level2 = (() => {
         cam.up.copy(coff).negate();
         cam.lookAt(ahead.p.clone().addScaledVector(offDir(ahead, this.camTh), 0.9));
         headLight.position.copy(frameAt(this.sPos + 3).p);
-        exitGlow.material.color.setScalar(1 + Math.max(0, 1 - (L - this.sPos) / 40) * 2);
+        exitGlow.material.color.setScalar(1 + Math.max(0, 1 - (pathLen - this.sPos) / 40) * 2);
       },
       dispose() { ctx.camera.up.set(0, 1, 0); },
     };

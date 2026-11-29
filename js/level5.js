@@ -124,16 +124,20 @@ const Level5 = (() => {
 
     // ---------- ipuçları ----------
     const H = (tpl, s = 8) => () => UI.hint(tpl, s);
-    st.addZone(() => st.time > 0.8, H('Yağmur yağıyor: çatıda daha yavaş kurursun. Karşıdaki çatıda ışıklı bir sera var…', 8));
-    st.addZone((p) => p.x > -8 && p.y > 12, H('Seranın kapısı kapalı. Turuncu düğmeye Pofi şişkin basmalı!', 8));
-    st.addZone((p, a) => a.state === 'swim' && a.water.name === 'yalak', H('Akvaryumda biri var! Sulama kovasından ona zıpla.', 6));
-    st.addZone(() => st.team.some((a) => a.kind === 'kanat') && st.actor.kind === 'kanat', H('Kanat: akvaryumdan seranın açık tavanına zıpla, sonra {jump} basılı tutup lokantanın deposuna süzül!', 10));
-    st.addZone(() => st.team.some((a) => a.kind === 'kanat') && st.actor.kind !== 'kanat' && st.actor.pos.x > 26, H('Bu boşluk çok geniş. Sadece Kanat süzülerek geçebilir!', 6));
+    st.addZone(() => st.time > 0.8, H(L('Yağmur yağıyor: çatıda daha yavaş kurursun. Karşıdaki çatıda ışıklı bir sera var…',
+      'It\'s raining: you dry out more slowly on the roof. There\'s a lit greenhouse on the roof across…'), 8));
+    st.addZone((p) => p.x > -8 && p.y > 12, H(L('Seranın kapısı kapalı. Turuncu düğmeye Pofi şişkin basmalı!', 'The greenhouse door is shut. Pofi must press the orange button puffed up!'), 8));
+    st.addZone((p, a) => a.state === 'swim' && a.water.name === 'yalak', H(L('Akvaryumda biri var! Sulama kovasından ona zıpla.', 'Someone is in the aquarium! Leap to it from the watering can.'), 6));
+    st.addZone(() => st.team.some((a) => a.kind === 'kanat') && st.actor.kind === 'kanat', H(L('Kanat: akvaryumdan seranın açık tavanına zıpla, sonra {jump} basılı tutup lokantanın deposuna süzül!',
+      'Kanat: leap from the aquarium onto the greenhouse\'s open roof, then hold {jump} to glide to the restaurant\'s water tank!'), 10));
+    st.addZone(() => st.team.some((a) => a.kind === 'kanat') && st.actor.kind !== 'kanat' && st.actor.pos.x > 26, H(L('Bu boşluk çok geniş. Sadece Kanat süzülerek geçebilir!',
+      'This gap is too wide. Only Kanat can glide across!'), 6));
     st.addZone((p, a) => a.state === 'swim' && a.water.name === 'depo', () => { UI.hint(null); st.finish(); });
 
     st.cam.bounds = [-200, -5, -200, 200, 200, 200];
-    st.title = 'Yağmurlu Çatılar';
-    st.doneText = 'Kanat kurtuldu ve lokantanın deposuna süzüldü! Memo ile Pofi de yağmur borusundan kayıp ona yetişti.';
+    st.title = L('Yağmurlu Çatılar', 'Rainy Rooftops');
+    st.doneText = L('Kanat kurtuldu ve lokantanın deposuna süzüldü! Memo ile Pofi de yağmur borusundan kayıp ona yetişti.',
+      'Kanat is free and glided to the restaurant\'s water tank! Memo and Pofi slid down the drainpipe to catch up.');
     return st;
   }
 

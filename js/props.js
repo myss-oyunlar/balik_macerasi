@@ -224,7 +224,7 @@ const Props = (() => {
     };
 
     // Musluk: Zıpır açınca aşağıya su akar (görüntü) ve onTurn çalışır.
-    B.tap = ({ x, y, z, ry = 0, fall = 3, label = 'Musluğu aç', onTurn }) => {
+    B.tap = ({ x, y, z, ry = 0, fall = 3, label = L('Musluğu aç', 'Turn on the tap'), onTurn }) => {
       const g = new THREE.Group();
       g.position.set(x, y, z); g.rotation.y = ry;
       scene.add(g);
@@ -249,7 +249,7 @@ const Props = (() => {
     };
 
     // Kol: Zıpır çekince onPull çalışır.
-    B.lever = ({ x, y, z, ry = 0, label = 'Kolu çek', onPull }) => {
+    B.lever = ({ x, y, z, ry = 0, label = L('Kolu çek', 'Pull the lever'), onPull }) => {
       const g = new THREE.Group();
       g.position.set(x, y, z); g.rotation.y = ry;
       scene.add(g);

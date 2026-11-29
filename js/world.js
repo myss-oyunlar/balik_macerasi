@@ -16,10 +16,12 @@ function angleDiff(a, b) {
 const GRAVITY = 36;
 const IDLE_CTRL = { mx: 0, my: 0, up: false, upPressed: false, down: false, abilityPressed: false, ability: false };
 const ABILITY_HINTS = {
-  memo: 'Memo: {ability} ile hızla atılır.',
-  pofi: 'Pofi: {ability} ile şişer ya da söner. Şişkinken turuncu düğmelere basar, yerde top gibi seker ve yuvarlanır.',
-  kanat: 'Kanat: havadayken {jump} tuşunu basılı tut, süzülsün!',
-  zipir: 'Zıpır: karada yürür, uzun süre kurumaz. Duvara doğru yürürse tırmanır ({jump} ile atlar). {ability} ile musluk ve kolları kullanır.',
+  memo: L('Memo: {ability} ile hızla atılır.', 'Memo: {ability} makes a quick dash.'),
+  pofi: L('Pofi: {ability} ile şişer ya da söner. Şişkinken turuncu düğmelere basar, yerde top gibi seker ve yuvarlanır.',
+    'Pofi: {ability} puffs up or deflates. Puffed up, Pofi can press orange buttons and bounces and rolls like a ball on the ground.'),
+  kanat: L('Kanat: havadayken {jump} tuşunu basılı tut, süzülsün!', 'Kanat: hold {jump} in the air to glide!'),
+  zipir: L('Zıpır: karada yürür, uzun süre kurumaz. Duvara doğru yürürse tırmanır ({jump} ile atlar). {ability} ile musluk ve kolları kullanır.',
+    'Zıpır: walks on land and stays wet for a long time. Walk into a wall to climb it ({jump} jumps off). {ability} works taps and levers.'),
 };
 const LEAP_RAMP = 0.12;    // zıplamanın başında balık önce dik yükselir, ileri hızı bu sürede kazanır
 
@@ -830,7 +832,7 @@ class Stage {
     Sound.play('rescue');
     const n = Fish.KINDS[a.kind].name;
     UI.toast(`${n} kurtuldu! 🎉`, 3);
-    UI.hint(`Artık ${n} ile oynayabilirsin: {switch} ya da üstteki resimler. ` + ABILITY_HINTS[a.kind], 9);
+    UI.hint(L(`Artık ${n} ile oynayabilirsin: {switch} ya da üstteki resimler. `, `Now you can play as ${n}: {switch} or the pictures at the top. `) + ABILITY_HINTS[a.kind], 9);
     if (f.onRescue) f.onRescue(a);
   }
 
@@ -947,7 +949,7 @@ class Stage {
         this.pearlsGot.push(pr.id);
         this.world.sparkle(pr.pos.x, pr.pos.y, pr.pos.z, 0xffd0ff);
         Sound.play('pearl');
-        UI.toast('İnci buldun! ✨', 2.2);
+        UI.toast(L('İnci buldun! ✨', 'You found a pearl! ✨'), 2.2);
         UI.counts(this.foodGot, this.food.length, this.pearlsGot.length);
       }
     }

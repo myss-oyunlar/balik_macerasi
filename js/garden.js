@@ -21,8 +21,9 @@ const Garden = (() => {
     ['veranda', 'sebze', 'oyun', 'kopek', 'havuz'],
   ];
   const NAMES = {
-    cimen: 'Çimenlik', cicek: 'Çiçek Tarhı', sebze: 'Sebze Bahçesi', havuz: 'Süs Havuzu',
-    oyun: 'Oyun Köşesi', veranda: 'Veranda', kulube: 'Bahçe Kulübesi', kopek: 'Karabaş\'ın Yeri',
+    cimen: L('Çimenlik', 'Lawn'), cicek: L('Çiçek Tarhı', 'Flower Beds'), sebze: L('Sebze Bahçesi', 'Vegetable Patch'),
+    havuz: L('Süs Havuzu', 'Garden Pond'), oyun: L('Oyun Köşesi', 'Play Corner'), veranda: L('Veranda', 'Deck'),
+    kulube: L('Bahçe Kulübesi', 'Garden Shed'), kopek: L('Karabaş\'ın Yeri', 'Karabaş\'s Corner'),
   };
   // ground: zeminin dokusu; furn: eşyaların ana rengi
   const THEMES = {
@@ -596,7 +597,7 @@ const Garden = (() => {
       const i = firstOf(type);
       if (i < 0) continue;
       const path = [[i * GW + 6, 14.5], [i * GW + 34, 14.5], [i * GW + 34, -13.5], [i * GW + 6, -13.5]];
-      list.push(Adventure.hazard.rover(c, mowerModel(B), path, { speed: 3, toast: 'Vırrr! Çim biçme robotu seni itti!' }));
+      list.push(Adventure.hazard.rover(c, mowerModel(B), path, { speed: 3, toast: L('Vırrr! Çim biçme robotu seni itti!', 'Brrrr! The robot mower pushed you away!') }));
     }
     // Elif ve Can oyun köşesinde
     const play = firstOf('oyun');
@@ -606,7 +607,7 @@ const Garden = (() => {
     if (dogZone >= 0) {
       list.push(Adventure.hazard.chaser(c, dogModel(style.pet), {
         x0: dogZone * GW, reachY: 4.5, run: 4.2, walk: 1.6, animRun: 2.4, animWalk: 0.8,
-        toast: 'Hav hav! Karabaş seni yaladı! Başa dön!', sound: 'woof',
+        toast: L('Hav hav! Karabaş seni yaladı! Başa dön!', 'Woof woof! Karabaş licked you! Back to the start!'), sound: 'woof',
       }));
     }
     return list;
@@ -616,10 +617,14 @@ const Garden = (() => {
     const { st, zones, zoneOf, hint } = c;
     const at = (type) => zones.indexOf(type);
     const crowZone = ['sebze', 'cicek', 'cimen'].map(at).find((i) => i >= 0);
-    if (crowZone !== undefined) st.addZone((p) => zoneOf(p.x) === crowZone, hint('Çitin üstünde bir karga var. Karada uzun kalırsan dalar!', 7));
-    if (at('oyun') >= 0) st.addZone((p) => zoneOf(p.x) === at('oyun'), hint('Elif ile Can bahçede oynuyor. Yerde görürlerse seni başa, suyuna geri koyarlar!', 7));
-    if (at('kopek') >= 0) st.addZone((p) => zoneOf(p.x) === at('kopek'), hint('Karabaş burada! Alçakta kalırsan koşup seni yalar. Yüksek kaplardan git!', 8));
-    if (c.n >= 2 && at('cimen') >= 0) st.addZone((p) => zoneOf(p.x) === at('cimen'), hint('Çim biçme robotu çimende dolaşıyor. Yere inersen dikkat!', 6));
+    if (crowZone !== undefined) st.addZone((p) => zoneOf(p.x) === crowZone, hint(L('Çitin üstünde bir karga var. Karada uzun kalırsan dalar!',
+      'A crow sits on the fence. Stay on land too long and it swoops down!'), 7));
+    if (at('oyun') >= 0) st.addZone((p) => zoneOf(p.x) === at('oyun'), hint(L('Elif ile Can bahçede oynuyor. Yerde görürlerse seni başa, suyuna geri koyarlar!',
+      'Elif and Can are playing in the garden. If they see you on the ground, they put you back in your water at the start!'), 7));
+    if (at('kopek') >= 0) st.addZone((p) => zoneOf(p.x) === at('kopek'), hint(L('Karabaş burada! Alçakta kalırsan koşup seni yalar. Yüksek kaplardan git!',
+      'Karabaş is here! If you stay low, he runs over and licks you. Take the high containers!'), 8));
+    if (c.n >= 2 && at('cimen') >= 0) st.addZone((p) => zoneOf(p.x) === at('cimen'), hint(L('Çim biçme robotu çimende dolaşıyor. Yere inersen dikkat!',
+      'A robot mower is roaming the lawn. Careful if you land on the grass!'), 6));
   }
 
   const DEF = {
@@ -631,8 +636,9 @@ const Garden = (() => {
     high: { kopek: 7.0 },                 // Karabaş'ın yerinde kaplar bu yükseklikten aşağı inmez
     setup, furniture, containerOpts, buildContainer, start, decorate, hazards, hints,
     camBounds: (c) => [0.5, 0.5, -GD / 2 + 0.5, c.X1 - 0.5, 40, GD / 2 - 0.5],
-    title: (c) => `Bahçe ${c.n}: ${c.style.name}`,
-    doneText: (c) => `Memo ${c.zones.map((t) => NAMES[t]).join(', ')} boyunca bahçeyi geçti!`,
+    title: (c) => L(`Bahçe ${c.n}: ${c.style.name}`, `The Garden ${c.n}: ${c.style.name}`),
+    doneText: (c) => L(`Memo ${c.zones.map((t) => NAMES[t]).join(', ')} boyunca bahçeyi geçti!`,
+      `Memo crossed the garden: ${c.zones.map((t) => NAMES[t]).join(', ')}!`),
   };
 
   const create = (ctx, n) => Adventure.create(ctx, n, DEF);

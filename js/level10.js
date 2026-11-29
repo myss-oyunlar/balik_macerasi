@@ -39,7 +39,8 @@ const Level10 = (() => {
     st.cam.bounds = [-68, 0.8, -68, 68, SURF - 0.4, 68];
     st.cam.dist = 6;
 
-    st.addZone(() => st.time > 0.8, () => UI.hint('Deniz! Evimiz şu resifte bir yerde… Yemleri takip et, mor deniz şakayığını bul!', 9));
+    st.addZone(() => st.time > 0.8, () => UI.hint(L('Deniz! Evimiz şu resifte bir yerde… Yemleri takip et, mor deniz şakayığını bul!',
+      'The sea! Our home is somewhere on this reef… Follow the food and find the purple sea anemone!'), 9));
     st.addZone((p) => p.distanceTo(new V3(0, 1, -1.5)) < 3.2, () => startEnding());
 
     // ---------- kapanış ----------
@@ -51,11 +52,11 @@ const Level10 = (() => {
       Sound.startMusic('ending');
     }
     const lines = [
-      [0.5, 'Memo', 'Sonunda evdeyiz!'],
-      [4, 'Pofi', 'Hiç bu kadar uzun bir yolculuk yapmamıştım! Pufff!'],
-      [8, 'Kanat', 'Çatılardan süzüldüm, gördünüz mü?'],
-      [12, 'Zıpır', 'Ben de yürüdüm, kol çektim, kapı açtım!'],
-      [16, 'Memo', 'Bir daha hiç ayrılmayacağız. Hep birlikte!'],
+      [0.5, 'Memo', L('Sonunda evdeyiz!', 'Home at last!')],
+      [4, 'Pofi', L('Hiç bu kadar uzun bir yolculuk yapmamıştım! Pufff!', 'I\'ve never been on such a long trip! Phew!')],
+      [8, 'Kanat', L('Çatılardan süzüldüm, gördünüz mü?', 'I glided over the rooftops, did you see?')],
+      [12, 'Zıpır', L('Ben de yürüdüm, kol çektim, kapı açtım!', 'And I walked, pulled levers and opened doors!')],
+      [16, 'Memo', L('Bir daha hiç ayrılmayacağız. Hep birlikte!', 'We\'ll never be apart again. Always together!')],
       [20.5, '', '~ SON ~'],
     ];
     const cam = ctx.camera;
@@ -81,8 +82,8 @@ const Level10 = (() => {
     });
 
     st.updates.push((dt) => reef.update(dt));
-    st.title = 'Deniz';
-    st.doneText = 'Memo, Pofi, Kanat ve Zıpır evlerine döndü. Oynadığın için teşekkürler! 🐠🐡🐟';
+    st.title = L('Deniz', 'The Sea');
+    st.doneText = L('Memo, Pofi, Kanat ve Zıpır evlerine döndü. Oynadığın için teşekkürler! 🐠🐡🐟', 'Memo, Pofi, Kanat and Zıpır are back home. Thanks for playing! 🐠🐡🐟');
     return st;
   }
 
