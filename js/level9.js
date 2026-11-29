@@ -19,6 +19,30 @@ const Level9 = (() => {
     return new THREE.CatmullRomCurve3(P, false, 'centripetal', 0.3);
   }
 
+  // Martı: beyaz gövde, sarı gaga, gri kanatlar (userData.wings çırpılır).
+  function gull() {
+    const g = new THREE.Group();
+    const white = Art.std(0xf5f5f5, { rough: 0.6 });
+    const body = new THREE.Mesh(new THREE.SphereGeometry(0.8, 14, 10), white);
+    body.scale.set(0.8, 0.7, 1.6);
+    const head = new THREE.Mesh(new THREE.SphereGeometry(0.45, 12, 10), white);
+    head.position.set(0, 0.4, 1.2);
+    const beak = new THREE.Mesh(new THREE.ConeGeometry(0.12, 0.6, 8), Art.std(0xffb020));
+    beak.rotation.x = Math.PI / 2; beak.position.set(0, 0.35, 1.75);
+    g.add(body, head, beak);
+    const wings = [];
+    for (const sg of [-1, 1]) {
+      const w = new THREE.Group();
+      w.position.set(sg * 0.5, 0.2, 0);
+      const m = new THREE.Mesh(new THREE.BoxGeometry(2.6, 0.06, 0.9), Art.std(0xd8dde2));
+      m.position.x = sg * 1.3;
+      w.add(m); g.add(w); wings.push(w);
+    }
+    g.traverse((o) => { if (o.isMesh) o.castShadow = true; });
+    g.userData.wings = wings;
+    return g;
+  }
+
   function create(ctx) {
     const scene = new THREE.Scene();
     const fakeStage = { scene, world: new World(scene), updates: [], addUse() {} };
@@ -149,24 +173,8 @@ const Level9 = (() => {
     addPearl(1, fallS + 1, 0, -3);
     addPearl(2, pathLen * 0.8, HALF - 1.2, 2.3);
 
-    // martı modeli
-    const gullModel = new THREE.Group();
-    const white = Art.std(0xf5f5f5, { rough: 0.6 });
-    const body = new THREE.Mesh(new THREE.SphereGeometry(0.8, 14, 10), white);
-    body.scale.set(0.8, 0.7, 1.6);
-    const head = new THREE.Mesh(new THREE.SphereGeometry(0.45, 12, 10), white);
-    head.position.set(0, 0.4, 1.2);
-    const beak = new THREE.Mesh(new THREE.ConeGeometry(0.12, 0.6, 8), Art.std(0xffb020));
-    beak.rotation.x = Math.PI / 2; beak.position.set(0, 0.35, 1.75);
-    gullModel.add(body, head, beak);
-    const gw = [];
-    for (const sg of [-1, 1]) {
-      const w = new THREE.Group();
-      w.position.set(sg * 0.5, 0.2, 0);
-      const m = new THREE.Mesh(new THREE.BoxGeometry(2.6, 0.06, 0.9), Art.std(0xd8dde2));
-      m.position.x = sg * 1.3;
-      w.add(m); gullModel.add(w); gw.push(w);
-    }
+    const gullModel = gull();
+    const gw = gullModel.userData.wings;
     gullModel.visible = false;
     scene.add(gullModel);
     const shadow = new THREE.Mesh(new THREE.CircleGeometry(1.4, 24), new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0, depthWrite: false }));
@@ -306,5 +314,5 @@ const Level9 = (() => {
     return st;
   }
 
-  return { create };
+  return { create, gull };
 })();

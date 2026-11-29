@@ -349,10 +349,11 @@ const Adventure = (() => {
         kitty.userData.animate(dt, awake, sw);
       };
     },
-    // Karga: tünekte bekler; balık onGround(balık) iken uzun kalırsa gölgesiyle dalar, yetişirse balık başa döner.
-    crow(c, perch, onGround) {
+    // Karga (ya da martı): tünekte bekler; balık onGround(balık) iken uzun kalırsa gölgesiyle dalar,
+    // yetişirse balık başa döner. bird: kuş modeli (userData.wings çırpılır), toast: yakalayınca yazı.
+    crow(c, perch, onGround, { bird = null, toast = null } = {}) {
       const { B, st, scene } = c;
-      const crow = Level3.crow();
+      const crow = bird || Level3.crow();
       crow.position.copy(perch);
       scene.add(crow);
       const shadow = B.add(new THREE.CircleGeometry(1.2, 24), new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0, depthWrite: false }), 0, 0.05, 0, { rx: -Math.PI / 2, cast: false });
@@ -372,7 +373,7 @@ const Adventure = (() => {
           crow.position.lerpVectors(perch, target.clone().setY(1.2), Math.sin(k * Math.PI / 2));
           crow.lookAt(target.x, crow.position.y - 1, target.z);
           if (swoop > 1.55 && swoop - dt <= 1.55) {
-            if (a.state === 'land' && a.pos.distanceTo(target) < 2.2) { UI.toast(L('Gak! Karga az kalsın yakalıyordu!', 'Caw! The crow nearly got you!'), 2); st.respawn(); }
+            if (a.state === 'land' && a.pos.distanceTo(target) < 2.2) { UI.toast(toast || L('Gak! Karga az kalsın yakalıyordu!', 'Caw! The crow nearly got you!'), 2); st.respawn(); }
           }
           if (swoop > 2.6) { swoop = -1; landT = 0; shadow.material.opacity = 0; }
         } else {

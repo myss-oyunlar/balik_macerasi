@@ -124,6 +124,11 @@ const Sound = (() => {
     gulp(t) { for (let i = 0; i < 3; i++) tone(140, t + i * 0.32, 0.18, { slide: 0.6, vol: 0.35, type: 'sine' }); },
     flush(t) { noise(t, 2.2, { vol: 0.45, from: 2500, to: 200, q: 0.7 }); },
     whoosh(t) { noise(t, 0.6, { vol: 0.3, type: 'bandpass', from: 300, to: 1800, q: 1.5 }); },
+    // havai fişek: uzaktan boğuk bir patlama ve çıtırtı
+    pop(t) {
+      noise(t, 0.35, { vol: 0.16, from: 1200, to: 150 });
+      for (let i = 0; i < 5; i++) noise(t + 0.15 + i * 0.07, 0.04, { vol: 0.05, type: 'bandpass', from: 4000, to: 3000, q: 1 });
+    },
   };
 
   function play(name) {
