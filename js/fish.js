@@ -506,8 +506,22 @@ const Fish = (() => {
       H(new THREE.CylinderGeometry(0.26, 0.26, 0.015, 24), straw, 0, 0.02, 0);
       H(new THREE.SphereGeometry(0.11, 16, 10, 0, Math.PI * 2, 0, Math.PI / 2), straw, 0, 0.02, 0);
       H(new THREE.TorusGeometry(0.11, 0.014, 6, 18), std(0xff5f8f), 0, 0.04, 0, Math.PI / 2);
+    } else if (o.hat === 'rain') {
+      // sarı yağmur şapkası: arkası uzun, kenarı aşağı eğik
+      const yellow = std(0xffd23f, { rough: 0.35 });
+      H(new THREE.SphereGeometry(0.12, 18, 12, 0, Math.PI * 2, 0, Math.PI / 2), yellow, 0, 0, 0);
+      const brim = H(new THREE.CylinderGeometry(0.17, 0.22, 0.05, 24, 1, true), Object.assign(yellow.clone(), { side: THREE.DoubleSide }), 0, -0.01, -0.03);
+      brim.scale.set(1, 1, 1.2);
+    } else if (o.hat === 'flowers') {
+      // çiçek taç: yeşil sarmal üstünde renkli çiçekler
+      H(new THREE.TorusGeometry(0.115, 0.014, 6, 24), std(0x3f8a3a), 0, 0.02, 0, Math.PI / 2);
+      const cols = [0xff6f91, 0xffd166, 0xffffff, 0xb57cff, 0x4fc3f7];
+      for (let i = 0; i < 7; i++) {
+        const a = i / 7 * Math.PI * 2;
+        H(new THREE.SphereGeometry(0.03, 8, 6), std(cols[i % cols.length], { rough: 0.5 }), Math.cos(a) * 0.115, 0.035, Math.sin(a) * 0.115);
+      }
     }
-    if (o.hat === 'pirate' || o.hat === 'cowboy' || o.hat === 'sunhat') hat.rotation.x = -0.15;
+    if (o.hat === 'pirate' || o.hat === 'cowboy' || o.hat === 'sunhat' || o.hat === 'rain') hat.rotation.x = -0.15;
     return hat;
   }
 

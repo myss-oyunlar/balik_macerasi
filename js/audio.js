@@ -113,6 +113,14 @@ const Sound = (() => {
         o.connect(f); f.connect(g); g.connect(sfxBus); o.start(s); o.stop(s + 0.25);
       }
     },
+    // köpek havlaması: iki kısa, boğuk "hav"
+    woof(t) {
+      for (let i = 0; i < 2; i++) {
+        const s = t + i * 0.3;
+        tone(260, s, 0.14, { type: 'sawtooth', vol: 0.3, slide: 0.55, filter: 900 });
+        noise(s, 0.12, { vol: 0.15, type: 'bandpass', from: 700, to: 400, q: 1.2 });
+      }
+    },
     gulp(t) { for (let i = 0; i < 3; i++) tone(140, t + i * 0.32, 0.18, { slide: 0.6, vol: 0.35, type: 'sine' }); },
     flush(t) { noise(t, 2.2, { vol: 0.45, from: 2500, to: 200, q: 0.7 }); },
     whoosh(t) { noise(t, 0.6, { vol: 0.3, type: 'bandpass', from: 300, to: 1800, q: 1.5 }); },

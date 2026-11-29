@@ -305,7 +305,8 @@ const Props = (() => {
     };
 
     // Yağmur: düşen ince çizgiler.
-    B.rain = ({ x0, x1, z0, z1, y0, y1, n = 1200, color = 0xcfe0f0, opacity = 0.4 }) => {
+    // speed: düşüş hızı, len: damla boyu, sway: yana salınma (kar için yavaş, kısa ve salınan).
+    B.rain = ({ x0, x1, z0, z1, y0, y1, n = 1200, color = 0xcfe0f0, opacity = 0.4, speed = 40, len = 1.2, sway = 0 }) => {
       const pos = new Float32Array(n * 6), seeds = [];
       for (let i = 0; i < n; i++) seeds.push([rnd(x0, x1), rnd(y0, y1), rnd(z0, z1)]);
       const geo = new THREE.BufferGeometry();
@@ -316,9 +317,10 @@ const Props = (() => {
       st.updates.push((dt) => {
         for (let i = 0; i < n; i++) {
           const s = seeds[i];
-          s[1] -= 40 * dt;
+          s[1] -= speed * dt;
           if (s[1] < y0) s[1] += y1 - y0;
-          pos.set([s[0], s[1], s[2], s[0] - 0.12, s[1] - 1.2, s[2]], i * 6);
+          const sx = sway ? s[0] + Math.sin(s[1] * 0.7 + i) * sway : s[0];
+          pos.set([sx, s[1], s[2], sx - len * 0.1, s[1] - len, s[2]], i * 6);
         }
         geo.attributes.position.needsUpdate = true;
       });

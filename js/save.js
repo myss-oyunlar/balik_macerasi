@@ -1,7 +1,8 @@
 'use strict';
 
 // Oyunun kaydı tarayıcının localStorage'ında durur. Erişilemezse (gizli pencere vb.) oyun kayıtsız çalışır.
-// Bölümler sabit adlarla tutulur: hikâye bölümleri 's1'…'s10', ev macera bölümleri 'h1'…'h9'.
+// Bölümler sabit adlarla tutulur: hikâye bölümleri 's1'…'s10', macera bölümleri dünyanın harfiyle
+// ('h1'…'h9' ev, 'g1'…'g9' bahçe).
 const Save = (() => {
   const KEY = 'balikMemo.kayit.v1';
   const fresh = () => ({ v: 2, seenIntro: false, muted: false, levels: {} });

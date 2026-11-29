@@ -8,16 +8,19 @@ const Game = (() => {
 
   // Bölümler dünyalara ayrılır. key kayıttaki adıdır; story: hikâye bölümü (önceki hikâye bölümü
   // bitince açılır, aradaki macera bölümleri atlanabilir).
-  const HOME = 'Memo\'nun Evi', TRIP = 'Yolculuk';
+  const HOME = 'Memo\'nun Evi', GARDEN = 'Bahçe', TRIP = 'Yolculuk';
+  // Macera bölümleri: bir dünyanın üreticisinden (House, Garden) numarayla.
+  const adventures = (gen, key, world) => gen.PLAN.map((zones, i) => ({
+    key: key + (i + 1), world,
+    name: zones.map((t) => gen.NAMES[t]).join(', '),
+    make: (ctx) => gen.create(ctx, i + 1),
+  }));
   const LEVELS = [
-    ...House.PLAN.map((rooms, i) => ({
-      key: 'h' + (i + 1), world: HOME,
-      name: rooms.map((t) => House.NAMES[t]).join(', '),
-      make: (ctx) => House.create(ctx, i + 1),
-    })),
+    ...adventures(House, 'h', HOME),
     { key: 's1', world: HOME, story: true, name: 'Pencereden Kaçış', make: (ctx) => Level1.create(ctx) },
-    { key: 's2', world: TRIP, story: true, name: 'Boru Kaydırağı', make: (ctx) => Level2.create(ctx) },
-    { key: 's3', world: TRIP, story: true, name: 'Bahçe', make: (ctx) => Level3.create(ctx) },
+    { key: 's2', world: GARDEN, story: true, name: 'Boru Kaydırağı', make: (ctx) => Level2.create(ctx) },
+    ...adventures(Garden, 'g', GARDEN),
+    { key: 's3', world: GARDEN, story: true, name: 'Bahçe', make: (ctx) => Level3.create(ctx) },
     { key: 's4', world: TRIP, story: true, name: 'Pofi\'nin Evi', make: (ctx) => Level4.create(ctx) },
     { key: 's5', world: TRIP, story: true, name: 'Yağmurlu Çatılar', make: (ctx) => Level5.create(ctx) },
     { key: 's6', world: TRIP, story: true, name: 'Lokanta Mutfağı', make: (ctx) => Level6.create(ctx) },
