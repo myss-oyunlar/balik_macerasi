@@ -287,17 +287,18 @@ const Fish = (() => {
       if (side < 0) parts.pecL = piv; else parts.pecR = piv;
     }
 
-    // gözler
+    // gözler: Zıpır'ınki başın üstünde, ötekilerinki kafanın yanlarından pörtlek
+    const eyePos = (side) => {
+      const r = prof(eyeT);
+      return kind === 'zipir'
+        ? new THREE.Vector3(side * 0.07, r * sqY * 0.95 + eyeR * 0.3, zAt(eyeT))
+        : new THREE.Vector3(side * r * sqX * 0.86, r * sqY * eyeUp, zAt(eyeT));
+    };
     for (const side of [-1, 1]) {
       const e = eye(eyeR, eyeIris, eyeRing);
-      const r = prof(eyeT);
-      if (kind === 'zipir') {
-        e.position.set(side * 0.07, r * sqY * 0.95 + eyeR * 0.3, zAt(eyeT));
-        e.rotation.z = side > 0 ? 0.7 : Math.PI - 0.7;
-      } else {
-        e.position.set(side * r * sqX * 0.86, r * sqY * eyeUp, zAt(eyeT));
-        if (side < 0) e.rotation.y = Math.PI;
-      }
+      e.position.copy(eyePos(side));
+      if (kind === 'zipir') e.rotation.z = side > 0 ? 0.7 : Math.PI - 0.7;
+      else if (side < 0) e.rotation.y = Math.PI;
       e.rotation.y += side > 0 ? -0.25 : 0.25;
       body.add(e);
     }
@@ -374,9 +375,7 @@ const Fish = (() => {
       L, sqX, sqY, zAt, prof,
       head: new THREE.Vector3(0, prof(0.15) * sqY * (kind === 'zipir' ? 0.95 : 1.0), zAt(0.15)),
       eyeT, eyeUp, eyeR,
-      eye: (side) => kind === 'zipir'
-        ? new THREE.Vector3(side * 0.07, prof(eyeT) * sqY * 0.95 + eyeR * 0.3, zAt(eyeT))
-        : new THREE.Vector3(side * prof(eyeT) * sqX * 0.86, prof(eyeT) * sqY * eyeUp, zAt(eyeT)),
+      eye: eyePos,
     };
     return { kind, root, body, update, uniforms: u, length: L, anchors, capes, get puff() { return puff; } };
   }
