@@ -9,6 +9,14 @@ const Game = (() => {
   const LEVELS = [
     { id: 1, name: 'Memo\'nun Evi', make: (ctx) => Level1.create(ctx) },
     { id: 2, name: 'Boru Kaydırağı', make: (ctx) => Level2.create(ctx) },
+    { id: 3, name: 'Bahçe', make: (ctx) => Level3.create(ctx) },
+    { id: 4, name: 'Pofi\'nin Evi', make: (ctx) => Level4.create(ctx) },
+    { id: 5, name: 'Yağmurlu Çatılar', make: (ctx) => Level5.create(ctx) },
+    { id: 6, name: 'Lokanta Mutfağı', make: (ctx) => Level6.create(ctx) },
+    { id: 7, name: 'Dört Akvaryum', make: (ctx) => Level7.create(ctx) },
+    { id: 8, name: 'Kanalizasyon', make: (ctx) => Level8.create(ctx) },
+    { id: 9, name: 'Nehir', make: (ctx) => Level9.create(ctx) },
+    { id: 10, name: 'Deniz', make: (ctx) => Level10.create(ctx) },
   ];
 
   // Sahne değişince eski geometri ve malzemeleri bırak (dokular paylaşıldığı için kalır).

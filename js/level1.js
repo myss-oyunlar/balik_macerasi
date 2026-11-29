@@ -871,6 +871,7 @@ const Level1 = (() => {
     });
 
     st.title = 'Memo\'nun Evi';
+    st.doneText = 'Memo pencereden kaçtı ve yağmur borusuna atladı!';
     return st;
   }
 

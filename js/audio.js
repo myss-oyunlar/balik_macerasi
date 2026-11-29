@@ -96,6 +96,25 @@ const Sound = (() => {
       o.start(t); o.stop(t + 0.7);
     },
     win(t) { [523, 659, 784, 1047, 784, 1047].forEach((f, i) => tone(f, t + i * 0.11, 0.35, { type: 'triangle', vol: 0.22 })); },
+    puff(t) { tone(220, t, 0.35, { slide: 2.6, vol: 0.25, type: 'triangle' }); noise(t, 0.3, { vol: 0.12, type: 'bandpass', from: 400, to: 1500, q: 2 }); },
+    deflate(t) { tone(500, t, 0.4, { slide: 0.35, vol: 0.18, type: 'sawtooth', filter: 900 }); },
+    boing(t) { tone(180, t, 0.3, { slide: 2.2, vol: 0.3, type: 'sine' }); tone(360, t + 0.02, 0.2, { slide: 1.6, vol: 0.08, type: 'triangle' }); },
+    rescue(t) { [523, 659, 784, 1047, 1319].forEach((f, i) => tone(f, t + i * 0.09, 0.5, { type: 'triangle', vol: 0.2 })); },
+    gate(t) { noise(t, 0.6, { vol: 0.25, from: 300, to: 120 }); tone(90, t, 0.6, { vol: 0.25, type: 'triangle', slide: 0.8 }); },
+    click(t) { tone(1200, t, 0.04, { type: 'square', vol: 0.08, filter: 3000 }); tone(600, t + 0.05, 0.05, { type: 'square', vol: 0.06, filter: 2000 }); },
+    tap(t) { noise(t, 0.9, { vol: 0.2, type: 'bandpass', from: 1800, to: 1200, q: 0.8 }); },
+    caw(t) {
+      for (let i = 0; i < 2; i++) {
+        const o = ctx.createOscillator(), g = ctx.createGain(), f = ctx.createBiquadFilter();
+        const s = t + i * 0.28;
+        o.type = 'sawtooth'; o.frequency.setValueAtTime(420, s); o.frequency.linearRampToValueAtTime(300, s + 0.2);
+        f.type = 'bandpass'; f.frequency.value = 1300; f.Q.value = 3;
+        g.gain.setValueAtTime(0.0001, s); g.gain.exponentialRampToValueAtTime(0.35, s + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, s + 0.22);
+        o.connect(f); f.connect(g); g.connect(sfxBus); o.start(s); o.stop(s + 0.25);
+      }
+    },
+    gulp(t) { for (let i = 0; i < 3; i++) tone(140, t + i * 0.32, 0.18, { slide: 0.6, vol: 0.35, type: 'sine' }); },
+    flush(t) { noise(t, 2.2, { vol: 0.45, from: 2500, to: 200, q: 0.7 }); },
     whoosh(t) { noise(t, 0.6, { vol: 0.3, type: 'bandpass', from: 300, to: 1800, q: 1.5 }); },
   };
 
@@ -111,11 +130,19 @@ const Sound = (() => {
     reef: { bpm: 84, chords: [[53, 57, 60, 64], [57, 60, 64, 67], [50, 57, 60, 65], [55, 59, 62, 67]], scale: [72, 74, 76, 79, 81, 84], density: 0.45, bass: false },
     home: { bpm: 100, chords: [[48, 55, 60, 64], [45, 52, 57, 60], [41, 48, 57, 60], [43, 50, 55, 59]], scale: [72, 74, 76, 79, 81], density: 0.55, bass: true },
     pipe: { bpm: 132, chords: [[45, 52, 57, 60], [41, 48, 53, 57], [48, 55, 60, 64], [43, 50, 55, 62]], scale: [69, 72, 74, 76, 79, 81], density: 0.75, bass: true },
+    garden: { bpm: 108, chords: [[48, 52, 55, 60], [53, 57, 60, 64], [50, 53, 57, 62], [55, 59, 62, 65]], scale: [72, 74, 76, 79, 81, 84], density: 0.6, bass: true },
+    roof: { bpm: 92, chords: [[45, 52, 55, 60], [41, 48, 52, 57], [43, 50, 55, 59], [40, 47, 52, 55]], scale: [69, 72, 74, 76, 79], density: 0.45, bass: true },
+    kitchen: { bpm: 120, chords: [[50, 57, 60, 65], [55, 59, 62, 67], [48, 55, 60, 64], [45, 52, 57, 60]], scale: [74, 76, 77, 79, 81], density: 0.65, bass: true },
+    party: { bpm: 126, chords: [[48, 52, 55, 60], [45, 48, 52, 57], [41, 45, 48, 53], [43, 47, 50, 55]], scale: [72, 76, 79, 84, 88], density: 0.8, bass: true },
+    sewer: { bpm: 88, chords: [[40, 47, 52, 55], [41, 48, 52, 56], [38, 45, 50, 53], [40, 46, 52, 55]], scale: [64, 67, 68, 71], density: 0.35, bass: true },
+    river: { bpm: 116, chords: [[50, 54, 57, 62], [55, 59, 62, 66], [52, 55, 59, 64], [57, 61, 64, 69]], scale: [74, 76, 78, 81, 83, 86], density: 0.7, bass: true },
+    ending: { bpm: 78, chords: [[48, 52, 55, 60], [53, 57, 60, 65], [45, 48, 52, 57], [43, 47, 50, 55]], scale: [72, 74, 76, 79, 81, 84], density: 0.5, bass: false },
     sad: { bpm: 70, chords: [[45, 52, 57, 60], [41, 48, 53, 57], [43, 50, 55, 59], [40, 47, 52, 56]], scale: [69, 71, 72, 76], density: 0.3, bass: false },
   };
   const hz = (m) => 440 * Math.pow(2, (m - 69) / 12);
 
   function startMusic(name, force) {
+    if (!MOODS[name]) name = 'reef';
     if (mood === name && !force) return;
     mood = name;
     if (!ctx) return;

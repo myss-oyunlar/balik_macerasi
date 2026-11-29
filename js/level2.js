@@ -291,6 +291,7 @@ const Level2 = (() => {
 
     const st = {
       id: 2, title: 'Boru Kaydırağı', scene,
+      doneText: 'Memo borudan kayıp bahçedeki küçük havuza düştü!',
       state: 'play', timer: 0, time: 0,
       food, pearls,
       foodGot: 0, pearlsGot: [],

@@ -14,12 +14,19 @@ function angleDiff(a, b) {
 }
 
 const GRAVITY = 36;
+const IDLE_CTRL = { mx: 0, my: 0, up: false, upPressed: false, down: false, abilityPressed: false, ability: false };
+const ABILITY_HINTS = {
+  memo: 'Memo: {ability} ile hızla atılır.',
+  pofi: 'Pofi: {ability} ile şişer ya da söner. Şişkinken turuncu düğmelere basar, yerde top gibi seker ve yuvarlanır.',
+  kanat: 'Kanat: havadayken {jump} tuşunu basılı tut, süzülsün!',
+  zipir: 'Zıpır: karada yürür, uzun süre kurumaz. Duvara doğru yürürse tırmanır ({jump} ile atlar). {ability} ile musluk ve kolları kullanır.',
+};
 const LEAP_RAMP = 0.12;    // zıplamanın başında balık önce dik yükselir, ileri hızı bu sürede kazanır
 
 // Havadaki balığı yönlendirir: iniş yeri bir suya yakınsa hafifçe o suyun ortasına çeker
 // (küçük kaplara isabet ettirmek kolay olsun); oyuncu başka yöne basıyorsa onun dediği olur.
-function airSteer(W, p, v, exclude, wish, fwd, dt) {
-  const m = W.magnet(p, v, exclude);
+function airSteer(W, p, v, exclude, wish, fwd, dt, magnet = true) {
+  const m = magnet ? W.magnet(p, v, exclude) : null;
   if (m) {
     let tx = (m.w.cx - p.x) / m.t, tz = (m.w.cz - p.z) / m.t;
     const sp = Math.hypot(tx, tz);
@@ -89,7 +96,9 @@ class World {
   }
   // Şu anki hızla düşerse hangi suya en yakın ineceği (kenarından en fazla 2.2 birim ıska).
   magnet(p, v, exclude) {
-    let best = null, bestD = 2.2;
+    // Puan: iniş yerinin kabın kenarından ne kadar dışarıda kaldığı (en fazla 3) ve kabın ortasına uzaklığı.
+    // Büyük kaplar sırf büyük oldukları için küçük ama daha yakın kapların önüne geçmesin.
+    let best = null, bestS = Infinity;
     for (const w of this.waters) {
       if (w.open || w === exclude || p.y < w.y1) continue;
       const disc = v.y * v.y + 2 * GRAVITY * (p.y - w.y1);
@@ -97,8 +106,11 @@ class World {
       if (t < 0.12) continue;
       const lx = p.x + v.x * t, lz = p.z + v.z * t;
       const half = w.kind === 'box' ? Math.min(w.x1 - w.x0, w.z1 - w.z0) / 2 : w.r;
-      const d = Math.hypot(lx - w.cx, lz - w.cz) - half;
-      if (d < bestD) { bestD = d; best = { w, t }; }
+      const dc = Math.hypot(lx - w.cx, lz - w.cz);
+      const out = Math.max(0, dc - half);
+      if (out >= 3) continue;
+      const s = out + dc * 0.2;
+      if (s < bestS) { bestS = s; best = { w, t }; }
     }
     return best;
   }
@@ -124,9 +136,16 @@ class World {
 
   // ---------- çarpışma ----------
   // Küre ile katıların çarpışması; konumu iter, hızın çarpma yönündeki kısmını siler.
+  // Dönen sonuçta wall: dik bir yüzeye değiyorsa o yüzeyin (yatay) yönü; ceiling: tavana değiyor mu.
   collide(p, r, vel, bounce = 0) {
-    let grounded = false, hit = false;
+    let grounded = false, hit = false, wall = null, ceiling = false;
     const q = new V3(), d = new V3();
+    const touch = (n) => {
+      if (n.y > 0.55) grounded = true;
+      else if (n.y < -0.55) ceiling = true;
+      else if (Math.abs(n.y) < 0.35 && (!wall || Math.abs(n.y) < Math.abs(wall.y))) wall = n.clone();
+      hit = true;
+    };
     for (const s of this.solids) {
       if (s.off) continue;
       let inside = false;
@@ -143,8 +162,7 @@ class World {
           d.set(opts[1], opts[2], opts[3]);
           p.addScaledVector(d, opts[0] + r);
           this._respond(vel, d, bounce);
-          if (d.y > 0.5) grounded = true;
-          hit = true;
+          touch(d);
           continue;
         }
       } else {
@@ -162,11 +180,11 @@ class World {
         if (dist > 1e-5) d.divideScalar(dist); else d.set(0, 1, 0);
         p.addScaledVector(d, r - dist);
         this._respond(vel, d, bounce);
-        if (d.y > 0.55) grounded = true;
-        hit = true;
+        touch(d);
       }
     }
-    return { grounded, hit };
+    if (wall) { wall.y = 0; wall.normalize(); }
+    return { grounded, hit, wall, ceiling };
   }
   _respond(vel, n, bounce) {
     if (!vel) return;
@@ -243,9 +261,9 @@ class World {
 // Her balığın yeteneklerini ve hızlarını tutan ayarlar.
 const FISH_STATS = {
   memo:  { swim: 6.5, leapUp: 14.5, leapFwd: 11, dryTime: 4.5, landWalk: 0, radius: 0.32 },
-  pofi:  { swim: 4.8, leapUp: 12.5, leapFwd: 8, dryTime: 4.5, landWalk: 0, radius: 0.4 },
+  pofi:  { swim: 4.8, leapUp: 13.5, leapFwd: 8.5, dryTime: 4.5, landWalk: 0, radius: 0.4 },
   kanat: { swim: 7.5, leapUp: 16, leapFwd: 12, dryTime: 5, landWalk: 0, radius: 0.3 },
-  zipir: { swim: 5, leapUp: 12, leapFwd: 8, dryTime: 18, landWalk: 4, radius: 0.32 },
+  zipir: { swim: 5, leapUp: 13.5, leapFwd: 9.5, dryTime: 18, landWalk: 4, radius: 0.32, climb: true },
 };
 
 class FishActor {
@@ -268,9 +286,14 @@ class FishActor {
     this.dashTime = 0;
     this.dashCool = 0;
     this.surfaceTime = 0;
+    this.puffed = false;       // Pofi şişkin mi
+    this.gliding = false;      // Kanat süzülüyor mu
+    this.idle = false;         // oyuncu başka balığı oynarken: kurumaz, sadece düşer ve durur
     this.onDry = null;
     this.onSplash = null;
   }
+
+  get radius() { return this.stats.radius * (this.kind === 'pofi' ? 1 + this.model.puff * 0.65 : 1); }
 
   place(p, yaw = 0) {
     this.pos.copy(p);
@@ -311,10 +334,17 @@ class FishActor {
   }
 
   update(dt, ctrl, camYaw) {
-    const st = this.stats, W = this.world, r = st.radius;
+    const st = this.stats, W = this.world, r = this.radius;
     const wish = this.wishDir(ctrl, camYaw);
     const wishLen = Math.min(1, wish.length());
     this.dashCool = Math.max(0, this.dashCool - dt);
+    // Pofi: yetenek tuşu şişirir ya da söndürür (bırakınca da şişkin kalır, düğmenin üstünde bekleyebilsin)
+    if (this.kind === 'pofi' && ctrl.abilityPressed) {
+      this.puffed = !this.puffed;
+      Sound.play(this.puffed ? 'puff' : 'deflate');
+    }
+    const puffed = this.puffed && this.model.puff > 0.5;
+    this.gliding = false;
 
     if (this.state === 'swim') {
       const w = this.water;
@@ -326,17 +356,19 @@ class FishActor {
         Sound.play('dash');
       }
       this.dashTime = Math.max(0, this.dashTime - dt);
-      const speed = st.swim * (this.dashTime > 0 ? 2.2 : 1);
+      const speed = st.swim * (this.dashTime > 0 ? 2.2 : 1) * (puffed ? 0.45 : 1);
       const target = wish.clone().multiplyScalar(speed);
       if (this.dashTime > 0 && wishLen < 0.1) target.set(Math.sin(this.yaw) * speed, 0, Math.cos(this.yaw) * speed);
       target.y = (ctrl.up ? 1 : 0) * st.swim * 0.8 - (ctrl.down ? 1 : 0) * st.swim * 0.8;
+      if (puffed) target.y = Math.max(target.y, 2.5);   // şişkin balon balığı yüzeye çıkar
       const k = Math.min(1, dt * (this.dashTime > 0 ? 8 : 3.2));
       this.vel.lerp(target, k);
       if (w.flow) this.vel.addScaledVector(w.flow, dt * 3);
       this.pos.addScaledVector(this.vel, dt);
 
       // zıplama: yüzeye yakınken
-      if (ctrl.upPressed && this.canLeap) {
+      // akan suyun altındayken zıpla tuşu zıplatmaz, suya tırmandırır
+      if (ctrl.upPressed && this.canLeap && !W.streamAt(this.pos)) {
         // önce dik fırlar, kabın kenarını aşınca ileri gider
         const v = this.leapVelocity(wish);
         this.leapH = new V3(v.x, 0, v.z);
@@ -363,7 +395,16 @@ class FishActor {
       } else {
         // kabın içinde kal; yüzeyin biraz altında dur
         const stream = ctrl.up ? W.streamAt(this.pos) : null;
+        // bitişik başka bir suya (kanal → havuz) yüzerek geçilebilir
+        // (balığın biraz önüne bakılır; yoksa kenara yaklaşınca kabın içine geri itilir)
+        let next = null;
+        const hs = Math.hypot(this.vel.x, this.vel.z);
+        if (hs > 0.3) {
+          const probe = this.pos.clone().add(new V3(this.vel.x / hs, 0, this.vel.z / hs).multiplyScalar(r + 0.15));
+          if (!W.inWater(w, probe)) next = W.waterAt(probe);
+        }
         if (stream) this.water = stream;
+        else if (next && !next.open && (!next.accepts || next.accepts(this))) this.water = next;
         else {
           W.clampInWater(w, this.pos, r);
           const top = w.y1 - 0.22;
@@ -377,35 +418,85 @@ class FishActor {
       }
     } else if (this.state === 'air') {
       this.airTime += dt;
-      this.dry = Math.min(1, this.dry + dt / st.dryTime * 0.5);
+      if (!this.idle) this.dry = Math.min(1, this.dry + dt / st.dryTime * 0.5 * (this.dryScale || 1));
       this.vel.y -= GRAVITY * dt;
-      if (this.leapH && this.airTime < LEAP_RAMP) {
+      // Kanat: düşerken zıpla ya da yetenek tuşu basılıysa kanatlarını açıp süzülür
+      if (this.kind === 'kanat' && (ctrl.up || ctrl.ability) && this.vel.y < 0 && this.airTime > 0.15) {
+        this.gliding = true;
+        this.vel.y = Math.max(this.vel.y, -2.2);
+        const dir = wishLen > 0.1 ? wish.clone().normalize() : new V3(Math.sin(this.yaw), 0, Math.cos(this.yaw));
+        const k = Math.min(1, dt * 2.2);
+        this.vel.x += (dir.x * 12 - this.vel.x) * k;
+        this.vel.z += (dir.z * 12 - this.vel.z) * k;
+        if (!this.glideSound) { Sound.play('whoosh'); this.glideSound = true; }
+      } else if (this.leapH && this.airTime < LEAP_RAMP) {
         const k = this.airTime / LEAP_RAMP;
         this.vel.x = this.leapH.x * k; this.vel.z = this.leapH.z * k;
       } else {
         this.leapH = null;
-        airSteer(W, this.pos, this.vel, this.leapFrom, wishLen > 0.1 ? wish : null, st.leapFwd, dt);
+        // sekerken suya çekilmez: sadece oyuncunun bastığı yöne gider
+        airSteer(W, this.pos, this.vel, this.leapFrom, wishLen > 0.1 ? wish : null, st.leapFwd, dt, !this.bouncing);
       }
+      if (!this.gliding) this.glideSound = false;
       this.pos.addScaledVector(this.vel, dt);
       const w = W.waterAt(this.pos);
-      if (w && this.pos.y < w.y1 - 0.05 && (this.vel.y <= 0 || this.airTime > 0.3 || w !== this.leapFrom)) {
+      if (w && this.pos.y < w.y1 - 0.05 && (this.vel.y <= 0 || this.airTime > 0.3 || w !== this.leapFrom) && !(w.accepts && !w.accepts(this))) {
         this.enterWater(w);
       } else {
+        const vyBefore = this.vel.y;
         const res = W.collide(this.pos, r, this.vel, 0.25);
-        if (res.grounded && this.vel.y <= 0.5) {
+        // şişkin Pofi top gibi seker
+        // her sekişte enerji azalır; birkaç sekişten sonra durur (düğmenin üstünde kalabilsin)
+        if (res.grounded && puffed && vyBefore < -7) {
+          this.vel.y = Math.min(10, -vyBefore * 0.5);
+          this.vel.x *= 0.6; this.vel.z *= 0.6;
+          this.bouncing = true;
+          Sound.play('boing');
+        } else if (res.grounded && this.vel.y <= 0.5) {
           this.state = 'land';
+          this.bouncing = false;
           Sound.play('flop');
           this.vel.multiplyScalar(0.3);
           if (this.onLand) this.onLand();
+        } else if (this.wantsWall(res.wall, wish, wishLen)) this.startClimb(res.wall);
+      }
+    } else if (this.state === 'climb') {
+      // duvarda: ileri basınca yukarı, geri basınca aşağı, yana basınca yana; zıplayınca duvardan atlar
+      if (!this.idle) this.dry = Math.min(1, this.dry + dt / st.dryTime * (this.dryScale || 1));
+      const n = this.climbN;
+      const tan = new V3(n.z, 0, -n.x);
+      const into = wishLen > 0.1 ? -(wish.x * n.x + wish.z * n.z) : 0;
+      const side = wish.x * tan.x + wish.z * tan.z;
+      if (ctrl.upPressed) {
+        this.vel.set(n.x * 5, 8, n.z * 5);
+        this.state = 'air'; this.leapFrom = null; this.airTime = 0; this.leapH = null;
+        Sound.play('flop');
+      } else {
+        const vy = into * 3.2;
+        this.vel.set(tan.x * side * 2.5 - n.x * 1.5, vy, tan.z * side * 2.5 - n.z * 1.5);
+        this.pos.addScaledVector(this.vel, dt);
+        const res = W.collide(this.pos, r, this.vel);
+        if (res.wall) { this.climbN = res.wall; this.climbLost = 0; } else this.climbLost = (this.climbLost || 0) + dt;
+        if (this.climbLost > 0.06) {
+          // duvarın tepesine vardı: üstüne çıksın
+          if (vy > 0) this.vel.set(-n.x * 3, 6, -n.z * 3);
+          this.state = 'air'; this.leapFrom = null; this.airTime = 0; this.leapH = null;
+        } else if (res.grounded && vy < 0) {
+          this.state = 'land';
         }
+        const w = W.waterAt(this.pos);
+        if (w && this.pos.y < w.y1) this.enterWater(w);
       }
     } else {
       // karada
-      this.dry = Math.min(1, this.dry + dt / st.dryTime);
+      // şişkin Pofi içinde su tuttuğu için yavaş kurur
+      if (!this.idle) this.dry = Math.min(1, this.dry + dt / st.dryTime * (this.wetGround ? -2 : (puffed ? 0.4 : 1) * (this.dryScale || 1)));
+      this.dry = Math.max(0, this.dry);
       this.vel.y -= GRAVITY * dt;
-      if (st.landWalk) {
-        this.vel.x += (wish.x * st.landWalk - this.vel.x) * Math.min(1, dt * 8);
-        this.vel.z += (wish.z * st.landWalk - this.vel.z) * Math.min(1, dt * 8);
+      const walk = st.landWalk || (puffed ? 3.5 : 0);   // şişkin Pofi yerde yuvarlanır
+      if (walk) {
+        this.vel.x += (wish.x * walk - this.vel.x) * Math.min(1, dt * 8);
+        this.vel.z += (wish.z * walk - this.vel.z) * Math.min(1, dt * 8);
       } else {
         this.vel.x *= Math.max(0, 1 - dt * 6);
         this.vel.z *= Math.max(0, 1 - dt * 6);
@@ -421,7 +512,8 @@ class FishActor {
       }
       this.pos.addScaledVector(this.vel, dt);
       const res = W.collide(this.pos, r, this.vel);
-      if (!res.grounded && this.state === 'land') {
+      if (this.state === 'land' && this.wantsWall(res.wall, wish, wishLen)) this.startClimb(res.wall);
+      else if (!res.grounded && this.state === 'land') {
         this.landLost = (this.landLost || 0) + dt;
         if (this.landLost > 0.08) { this.state = 'air'; this.airTime = 1; this.leapFrom = null; }
       } else this.landLost = 0;
@@ -429,13 +521,14 @@ class FishActor {
       if (w && this.pos.y < w.y1) this.enterWater(w);
     }
 
-    if (this.pos.y < W.killY) { this.dry = 1; }
+    if (this.pos.y < W.killY) { if (this.idle) this.respawn(); else this.dry = 1; }
     if (this.dry >= 1 && this.onDry) { this.onDry(); }
 
     // yönelim
     const hv = Math.hypot(this.vel.x, this.vel.z);
     let turn = 0;
-    if (this.state === 'swim' || this.state === 'air' || st.landWalk) {
+    const walker = st.landWalk || puffed;
+    if (this.state === 'swim' || this.state === 'air' || walker) {
       const lookDir = this.state === 'swim' && wishLen > 0.1 ? Math.atan2(wish.x, wish.z) : (hv > 0.5 ? Math.atan2(this.vel.x, this.vel.z) : this.yaw);
       const dd = angleDiff(this.yaw, lookDir);
       const rate = this.state === 'air' ? 4 : 6;
@@ -448,17 +541,36 @@ class FishActor {
     let targetPitch = 0, targetRoll = 0;
     if (this.state === 'swim') targetPitch = clamp(-Math.atan2(this.vel.y, Math.max(hv, 1.5)), -0.9, 0.9);
     else if (this.state === 'air') targetPitch = clamp(-Math.atan2(this.vel.y, Math.max(hv, 0.1)), -1.3, 1.3);
-    if (this.state === 'land' && !st.landWalk) targetRoll = 1.35 + Math.sin(Art.time.value * 14) * 0.15;
+    if (this.gliding) targetPitch = 0.15;
+    if (this.state === 'climb') {
+      // duvara dönük, burnu yukarıda
+      this.yaw += clamp(angleDiff(this.yaw, Math.atan2(-this.climbN.x, -this.climbN.z)), -8 * dt, 8 * dt);
+      targetPitch = -1.35;
+    }
+    if (this.state === 'land' && !walker) targetRoll = 1.35 + Math.sin(Art.time.value * 14) * 0.15;
     this.pitch += (targetPitch - this.pitch) * Math.min(1, dt * 8);
     this.roll += (targetRoll - this.roll) * Math.min(1, dt * 10);
     this.turn = turn;
     this.sync(dt);
   }
 
+  // Zıpır dik bir duvara doğru basıyorsa tutunur (tavana değil: wall sadece dik yüzeylerde dolu gelir).
+  wantsWall(wall, wish, wishLen) {
+    if (!this.stats.climb || !wall || wishLen < 0.3) return false;
+    return -(wish.x * wall.x + wish.z * wall.z) / wishLen > 0.6;
+  }
+  startClimb(wall) {
+    this.state = 'climb';
+    this.climbN = wall.clone();
+    this.climbLost = 0;
+    this.vel.set(0, 0, 0);
+  }
+
   enterWater(w) {
     const wasAir = this.state !== 'swim';
     this.state = 'swim';
     this.water = w;
+    this.bouncing = false;
     if (wasAir) {
       const big = Math.min(1.4, Math.abs(this.vel.y) / 10 + 0.4);
       this.world.splash(this.pos.x, w.y1, this.pos.z, big);
@@ -476,8 +588,8 @@ class FishActor {
     root.rotation.y = this.yaw;
     root.rotation.x = this.pitch;
     root.rotation.z = this.roll;
-    const mode = this.state === 'land' ? 'land' : this.state;
-    this.model.update(dt, { speed: this.vel.length(), turn: this.turn || 0, mode });
+    const mode = this.gliding ? 'glide' : (this.state === 'climb' ? 'land' : this.state);
+    this.model.update(dt, { speed: this.vel.length(), turn: this.turn || 0, mode, puffTarget: this.puffed ? 1 : 0 });
   }
 
   // Zıplarsa nereye düşeceğini hesaplar: noktalar ve iniş yeri.
@@ -586,7 +698,71 @@ class Stage {
     this.predict = {};
     this.time = 0;
     this.onFinish = null;
+    this.friends = [];         // henüz kurtarılmamış arkadaşlar
+    this.buttons = [];         // üstünde balık durunca basılan düğmeler
+    this.gates = [];           // düğme ya da kolla açılan kapılar
+    this.uses = [];            // Zıpır'ın kullanabildiği musluklar ve kollar
+    this.wetZones = [];        // karada kurumayı durduran ıslak yerler: (p) => boolean
   }
+
+  // Bir akvaryumda bekleyen arkadaş: aktif balık o suya girince takıma katılır.
+  addFriend(kind, pos, yaw = 0, onRescue = null) {
+    const a = new FishActor(this.world, kind);
+    a.place(pos, yaw);
+    a.idle = true;
+    a.onDry = () => {};
+    this.friends.push({ actor: a, water: a.water, onRescue });
+    return a;
+  }
+
+  // Basınç düğmesi. heavy: sadece şişkin Pofi basabilir. Herhangi bir balık (beklerken de) basabilir.
+  addButton(x, y, z, { heavy = false, r = 1.1, onChange = null } = {}) {
+    const g = new THREE.Group();
+    g.position.set(x, y, z);
+    const base = new THREE.Mesh(new THREE.CylinderGeometry(r + 0.25, r + 0.35, 0.25, 28), Art.std(0x5a5f66, { rough: 0.5, metal: 0.5 }));
+    base.position.y = 0.12;
+    const cap = new THREE.Mesh(new THREE.CylinderGeometry(r, r, 0.3, 28), Art.std(heavy ? 0xff9f1c : 0xe53935, { rough: 0.35, emissive: heavy ? 0xff9f1c : 0xe53935, ei: 0.25 }));
+    cap.position.y = 0.35;
+    g.add(base, cap);
+    if (heavy) {
+      // ağır düğmenin üstünde balon balığı resmi
+      const tex = new THREE.TextureLoader().load(Fish.portraits.pofi);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      const icon = new THREE.Mesh(new THREE.CircleGeometry(r * 0.7, 24), new THREE.MeshBasicMaterial({ map: tex, transparent: true }));
+      icon.rotation.x = -Math.PI / 2; icon.position.y = 0.51;
+      g.add(icon);
+    }
+    g.traverse((o) => { if (o.isMesh) { o.receiveShadow = true; o.castShadow = true; } });
+    this.scene.add(g);
+    // düğme katı değil: balık üstüne kayarak çıkabilsin, basılı olması yakınlıktan anlaşılır
+    const b = { pos: new V3(x, y, z), r, heavy, pressed: false, cap, onChange, k: 0 };
+    this.buttons.push(b);
+    return b;
+  }
+
+  // Kapı: açılınca aşağı (ya da verilen yöne) kayar ve katılığı kalkar.
+  addGate(mesh, solid, { slide = new V3(0, -1, 0), dist = null } = {}) {
+    const box = new THREE.Box3().setFromObject(mesh);
+    const size = box.getSize(new V3());
+    const g = { mesh, solid, home: mesh.position.clone(), slide: slide.clone().normalize(), dist: dist || Math.abs(size.dot(slide)) * 0.98, k: 0, open: false };
+    this.gates.push(g);
+    return g;
+  }
+  setGate(g, open) {
+    if (g.open === open) return;
+    g.open = open;
+    Sound.play('gate');
+  }
+
+  // Zıpır'ın yakınına gelip yetenek tuşuna bastığında çalışan şey (musluk, kol).
+  addUse(x, y, z, label, onUse, { r = 1.8, kinds = ['zipir'] } = {}) {
+    const u = { pos: new V3(x, y, z), r, label, onUse, kinds, used: false };
+    this.uses.push(u);
+    return u;
+  }
+
+  // Suyun yüzeyini yavaşça başka bir yüksekliğe taşır (yüzey ve hacim görüntüsü de kayar).
+  setWaterLevel(w, y1, rate = 1) { w.targetY1 = y1; w.levelRate = rate; }
 
   addFood(x, y, z) {
     const m = Art.food(this.food.length);
@@ -638,7 +814,24 @@ class Stage {
     this.active = i;
     Sound.play('switchFish');
     this.cam.yaw = this.actor.yaw;
+    this.cam.target.copy(this.actor.pos);
     this.refreshTeam();
+    UI.hint(ABILITY_HINTS[this.actor.kind], 5);
+  }
+
+  // Aktif balık arkadaşının suyuna girince arkadaş kurtulur.
+  rescue(f) {
+    this.friends.splice(this.friends.indexOf(f), 1);
+    const a = f.actor;
+    a.idle = false;
+    a.onDry = () => this.respawn();
+    this.team.push(a);
+    this.refreshTeam();
+    Sound.play('rescue');
+    const n = Fish.KINDS[a.kind].name;
+    UI.toast(`${n} kurtuldu! 🎉`, 3);
+    UI.hint(`Artık ${n} ile oynayabilirsin: {switch} ya da üstteki resimler. ` + ABILITY_HINTS[a.kind], 9);
+    if (f.onRescue) f.onRescue(a);
   }
 
   respawn() {
@@ -676,13 +869,55 @@ class Stage {
         up: Input.held.jump, upPressed: Input.pressed.jump, down: Input.held.down,
         abilityPressed: Input.pressed.ability, ability: Input.held.ability,
       };
+      this.actor.idle = false;
+      this.actor.wetGround = this.wetZones.some((z) => z(this.actor.pos));
+      this.actor.dryScale = this.dryScale || 1;
       this.actor.update(dt, ctrl, this.cam.yaw);
       this.ctrl = ctrl;
+      // Zıpır: musluk ve kollar
+      const near = this.uses.find((u) => !u.used && u.kinds.includes(this.actor.kind) && this.actor.pos.distanceTo(u.pos) < u.r);
+      if (near && near !== this.nearUse) UI.hint(`{ability}: ${near.label}`, 4);
+      this.nearUse = near;
+      if (near && ctrl.abilityPressed) { near.used = true; Sound.play('click'); near.onUse(this.actor); UI.hint(null); }
     } else {
       this.timer += dt;
       this.actor.sync(dt);
     }
-    for (const o of this.team) if (o !== this.actor) o.sync(dt);
+    // bekleyen balıklar: kurumaz, sadece fizik
+    // ara sahnede balıkları bölüm yönetir: fizik çalışmaz
+    if (this.state === 'cutscene') { for (const o of this.team) o.sync(dt); }
+    else for (const o of this.team) if (o !== this.actor) { o.idle = true; o.update(dt, IDLE_CTRL, 0); }
+    for (const f of this.friends) f.actor.update(dt, IDLE_CTRL, 0);
+    if (this.state === 'play') {
+      const f = this.friends.find((fr) => this.actor.state === 'swim' && this.actor.water === fr.water);
+      if (f) this.rescue(f);
+    }
+
+    // düğmeler: üstünde (gerekirse şişkin Pofi) bir balık varsa basılı
+    const all = this.team.concat(this.friends.map((f) => f.actor));
+    for (const b of this.buttons) {
+      const on = all.some((o) => (!b.heavy || (o.kind === 'pofi' && o.puffed)) && Math.hypot(o.pos.x - b.pos.x, o.pos.z - b.pos.z) < b.r + 0.3 && o.pos.y > b.pos.y && o.pos.y < b.pos.y + 2.2);
+      if (on !== b.pressed) {
+        b.pressed = on;
+        Sound.play('click');
+        if (b.onChange) b.onChange(on);
+      }
+      b.k += ((on ? 1 : 0) - b.k) * Math.min(1, dt * 12);
+      b.cap.position.y = 0.35 - b.k * 0.18;
+    }
+    for (const g of this.gates) {
+      g.k += ((g.open ? 1 : 0) - g.k) * Math.min(1, dt * 3);
+      g.mesh.position.copy(g.home).addScaledVector(g.slide, g.k * g.dist);
+      if (g.solid) g.solid.off = g.k > 0.6;
+    }
+    // su seviyesi değişimleri
+    for (const w of this.world.waters) {
+      if (w.targetY1 === undefined || Math.abs(w.targetY1 - w.y1) < 1e-3) continue;
+      const d = clamp(w.targetY1 - w.y1, -w.levelRate * dt, w.levelRate * dt);
+      w.y1 += d;
+      if (w.surface) w.surface.position.y = w.y1;
+      if (w.vol) { w.vol.scale.y = Math.max(0.01, (w.y1 - w.y0) / w.vol.userData.h); w.vol.position.y = (w.y0 + w.y1) / 2; }
+    }
 
     this.cam.update(dt, this.actor, this.state === 'play' ? Input.look : { x: 0, y: 0 }, Input.zoom);
 
