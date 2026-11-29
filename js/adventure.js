@@ -401,7 +401,9 @@ const Adventure = (() => {
       };
     },
     // Bölgesindeki alçak balığa doğru giden (bebek emekler, köpek koşar); yetişirse balık başa döner.
-    // Yüksek kaplara uzanamaz: balık reachY'den yüksekteyse bölgede gezinir.
+    // Yüksek kaplara uzanamaz: sudaki balık, su yüzeyi reachY'den yüksekse (dipte yüzse bile) güvendedir;
+    // sudan çıkmış balık reachY'nin altındaysa yakalanır. Yakaladıktan sonra iki saniye bekler,
+    // yoksa başa dönen balığı hemen yine yakalayabilir.
     // model.userData.animate(dt, hız, yakalama 0…1) ile canlandırılır.
     chaser(c, model, { x0, reachY = 5, run = 2.2, walk = 1.0, animRun = 1.4, animWalk = 0.6, toast, sound }) {
       const { st, scene, rr, ZW, ZD } = c;
@@ -409,12 +411,13 @@ const Adventure = (() => {
       scene.add(model);
       let gulp = 0, wander = new V3(x0 + 20, 0, 10);
       return (dt, a) => {
-        const reach = a.pos.y < reachY && a.pos.x > x0 && a.pos.x < x0 + ZW;
+        const low = a.state === 'swim' && a.water ? a.water.y1 < reachY : a.pos.y < reachY;
+        const reach = low && a.pos.x > x0 && a.pos.x < x0 + ZW;
         const target = reach ? new V3(a.pos.x, 0, a.pos.z) : wander;
         const d2 = target.clone().sub(model.position); d2.y = 0;
         const dist = d2.length();
         let speed = 0;
-        if (gulp > 0) gulp = Math.max(0, gulp - dt * 1.2);
+        if (gulp > 0) gulp = Math.max(0, gulp - dt * 0.5);
         else if (dist > (reach ? 1.2 : 0.6)) {
           d2.normalize();
           model.position.addScaledVector(d2, dt * (reach ? run : walk));
