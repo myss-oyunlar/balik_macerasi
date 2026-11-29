@@ -54,6 +54,9 @@ class World {
     this.zones = [];
     this.effects = [];
     this.killY = -30;
+    // Kutularla anlatılamayan dalgalı zemin (deniz kumu): (x, z) → yükseklik. Balıklar ve kamera
+    // bunun altına inemez. Çoğu bölümde yok.
+    this.groundAt = null;
   }
 
   // ---------- katılar ----------
@@ -525,6 +528,12 @@ class FishActor {
       if (w && this.pos.y < w.y1) this.enterWater(w);
     }
 
+    // dalgalı zeminin altına inmesin
+    if (W.groundAt) {
+      const g = W.groundAt(this.pos.x, this.pos.z) + r;
+      if (this.pos.y < g) { this.pos.y = g; if (this.vel.y < 0) this.vel.y = 0; }
+    }
+
     if (this.pos.y < W.killY) { if (this.idle) this.respawn(); else this.dry = 1; }
     if (this.dry >= 1 && this.onDry) { this.onDry(); }
 
@@ -640,6 +649,7 @@ class FollowCam {
     this.target = new V3();
     this.idle = 10;
     this.bounds = null;     // kameranın çıkamayacağı kutu [x0,y0,z0,x1,y1,z1]
+    this.ground = null;     // dalgalı zemin (x, z) → yükseklik: kamera altına inmez
   }
 
   snap(actor) {
@@ -692,6 +702,7 @@ class FollowCam {
       const b = this.bounds;
       c.x = clamp(c.x, b[0], b[3]); c.y = clamp(c.y, b[1], b[4]); c.z = clamp(c.z, b[2], b[5]);
     }
+    if (this.ground) c.y = Math.max(c.y, this.ground(c.x, c.z) + 0.6);
     this.camera.lookAt(t.x, t.y + 0.35, t.z);
   }
 }

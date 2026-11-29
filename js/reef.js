@@ -153,6 +153,13 @@ const Reef = (() => {
     return inst;
   }
 
+  // Kumun (x, z)'deki yüksekliği: ortada tepecikler, kenarlara doğru yükselen bir çanak.
+  // Kum bununla çizilir; denizde balıklar da bunun üstünde tutulur.
+  function sandHeight(x, z) {
+    const far = Math.min(1, Math.hypot(x, z) / 40);
+    return Math.sin(x * 0.18) * Math.cos(z * 0.15) * 0.5 + Math.sin(x * 0.05 + z * 0.07) * 1.2 + far * far * 6;
+  }
+
   function build(scene, { surfaceY = 12 } = {}) {
     const updates = [];
     const fogColor = new THREE.Color(0x0f6c8a);
@@ -173,11 +180,7 @@ const Reef = (() => {
     const sandGeo = new THREE.PlaneGeometry(160, 160, 120, 120);
     sandGeo.rotateX(-Math.PI / 2);
     const sp = sandGeo.attributes.position;
-    for (let i = 0; i < sp.count; i++) {
-      const x = sp.getX(i), z = sp.getZ(i);
-      const far = Math.min(1, Math.hypot(x, z) / 40);
-      sp.setY(i, Math.sin(x * 0.18) * Math.cos(z * 0.15) * 0.5 + Math.sin(x * 0.05 + z * 0.07) * 1.2 + far * far * 6);
-    }
+    for (let i = 0; i < sp.count; i++) sp.setY(i, sandHeight(sp.getX(i), sp.getZ(i)));
     sandGeo.computeVertexNormals();
     const sand = new THREE.Mesh(sandGeo, Art.caustics(Art.std(0xffffff, { map: Art.sandTex(), rough: 0.95 }), { top: surfaceY, strength: 1.3 }));
     sand.receiveShadow = true;
@@ -255,5 +258,5 @@ const Reef = (() => {
     };
   }
 
-  return { build, rockGeo, branchCoral, brainCoral, fanCoral, anemone, seagrass };
+  return { build, sandHeight, rockGeo, branchCoral, brainCoral, fanCoral, anemone, seagrass };
 })();

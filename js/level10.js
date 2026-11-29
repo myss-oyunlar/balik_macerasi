@@ -15,6 +15,9 @@ const Level10 = (() => {
     // açık deniz: koca bir su hacmi
     W.addWaterBox(-70, -70, 70, 70, 0.4, SURF, { name: 'deniz' });
     W.addBox(-200, -5, -200, 200, 0.3, 200);
+    // kum düz değil: balıklar ve kamera kumun üstünde kalır
+    W.groundAt = Reef.sandHeight;
+    st.cam.ground = Reef.sandHeight;
     for (const [x, z, r] of reef.rocks) W.addCyl(x, z, r * 0.95, 0, r * 0.75);
     W.addCyl(0, -1.5, 1.4, 0, 1.2);
     W.killY = -20;
@@ -26,15 +29,16 @@ const Level10 = (() => {
     const inflow = Art.bubbles([{ x: START.x, y: 6, z: START.z + 4, top: SURF, spread: 4 }], 80, 0.3);
     scene.add(inflow); st.updates.push(inflow.userData.update);
 
-    // yemler eve giden yolu gösterir, inciler resifin köşelerinde
+    // yemler eve giden yolu gösterir, inciler resifin köşelerinde; hepsi kumun en az 1 birim üstünde
+    const above = (x, y, z) => [x, Math.max(y, Reef.sandHeight(x, z) + 1), z];
     for (let i = 0; i < 18; i++) {
       const t = i / 17;
-      st.addFood(START.x * (1 - t) + Math.sin(t * 6) * 4, 7 - t * 4, START.z * (1 - t) - 1.5 * t + Math.cos(t * 5) * 3);
+      st.addFood(...above(START.x * (1 - t) + Math.sin(t * 6) * 4, 7 - t * 4, START.z * (1 - t) - 1.5 * t + Math.cos(t * 5) * 3));
     }
-    for (let i = 0; i < 16; i++) st.addFood(rnd(-25, 25), rnd(2, 9), rnd(-25, 20));
-    st.addPearl(0, -15, 1.2, -10);
-    st.addPearl(1, 13, 3.2, 2);
-    st.addPearl(2, 10, 9, -14);
+    for (let i = 0; i < 16; i++) st.addFood(...above(rnd(-25, 25), rnd(2, 9), rnd(-25, 20)));
+    st.addPearl(0, ...above(-15, 1.2, -10));
+    st.addPearl(1, ...above(13, 3.2, 2));
+    st.addPearl(2, ...above(10, 9, -14));
 
     st.cam.bounds = [-68, 0.8, -68, 68, SURF - 0.4, 68];
     st.cam.dist = 6;
