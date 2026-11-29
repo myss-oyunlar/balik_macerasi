@@ -198,6 +198,7 @@ const Reef = (() => {
     const COLORS = [0xff6f91, 0xb57cff, 0xff9f45, 0xffd166, 0x4fd1c5, 0xff5e78];
     const pick = () => COLORS[(Math.random() * COLORS.length) | 0];
     const spots = [[-6, -4, 2.6], [7, -6, 3.2], [-12, 3, 2], [4, 5, 1.6], [13, 2, 2.4], [-3, -11, 3.5], [10, -14, 4], [-15, -10, 3]];
+    const corals = [];   // uzun mercanlar (dallı ve yelpaze): yakın çekimde görüşü kapatabilirler
     for (const [x, z, r] of spots) {
       for (let i = 0; i < 3; i++) {
         const c = branchCoral(pick(), rnd(0.8, 1.4));
@@ -205,6 +206,7 @@ const Reef = (() => {
         c.position.set(x + Math.cos(a) * r * 0.4, r * 0.55, z + Math.sin(a) * r * 0.4);
         c.rotation.y = rnd(0, 6);
         scene.add(c);
+        corals.push(c);
       }
       const b = brainCoral(pick(), rnd(0.7, 1.2));
       b.position.set(x + rnd(-1, 1) * r, 0.1, z + r * 0.9);
@@ -213,6 +215,7 @@ const Reef = (() => {
       f.position.set(x - r * 0.5, r * 0.4, z - r * 0.5);
       f.rotation.y = rnd(0, 6);
       scene.add(f);
+      corals.push(f);
     }
     for (let i = 0; i < 18; i++) {
       const b = brainCoral(pick(), rnd(0.4, 0.9));
@@ -247,7 +250,7 @@ const Reef = (() => {
     scene.add(sch2); updates.push(sch2.userData.update);
 
     return {
-      surfaceY, sun, home,
+      surfaceY, sun, home, rocks, corals,
       update(dt) { for (const u of updates) u(dt); },
     };
   }

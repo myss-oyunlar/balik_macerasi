@@ -132,7 +132,22 @@ const Intro = (() => {
     const C = new V(0, 3.6, -1.5), R = 7;
     let ang = -2.2, swim = 1;
     const cam = ctx.camera;
-
+    // tanıtım yazıları: yazı sırası → tanıtılan balık. O balık gruptan öne çıkar, kamera ona yaklaşır.
+    const INTRO = { 0: 0, 2: 1, 3: 2, 4: 3 };
+    const CLOSE = [1.5, 2.2, 2.0, 1.6];      // balığa göre yakın çekim uzaklığı
+    const focus = [0, 0, 0, 0];               // her balığın öne çıkma oranı (0…1, yumuşak)
+    const camFocus = new V();
+    let camFocusSet = false;
+    // yakın çekimde kamerayla balık arasında kalan mercanlar gizlenir
+    const coralSpheres = reef.corals.map((c) => new THREE.Box3().setFromObject(c).getBoundingSphere(new THREE.Sphere()));
+    const sight = new THREE.Line3(), near = new V();
+    function clearSight(from, to, on) {
+      sight.set(from, to);
+      reef.corals.forEach((c, i) => {
+        const s = coralSpheres[i];
+        c.visible = !(on && sight.closestPointToPoint(s.center, true, near).distanceTo(s.center) < s.radius);
+      });
+    }
 
     return {
       scene,
@@ -169,6 +184,10 @@ const Intro = (() => {
 
         // tanıtım hareketleri: ilgili yazı ekrandayken tekrar tekrar yapılır
         const showing = (i) => ev[i] !== undefined && dis[i] === undefined;
+        // son çıkan yazı bir tanıtımsa o balık öne çıkar; sıradaki yazı gelene kadar orada kalır
+        const who = tScared < 0 ? INTRO[ev.length - 1] : undefined;
+        for (let i = 0; i < 4; i++) focus[i] += ((who === i ? 1 : 0) - focus[i]) * Math.min(1, dt * 2.2);
+        const toCam = Math.atan2(o.x, o.z);
         fish.forEach((fi, i) => {
           const [sx, uy, fz] = offs[i];
           const p = base.clone().addScaledVector(s, sx).addScaledVector(f, fz);
@@ -187,6 +206,14 @@ const Intro = (() => {
             }
           }
           if (i === 3 && showing(4) && since(ev[4], rt) > 0.3) { p.y += Math.abs(Math.sin(since(ev[4], rt) * 4)) * 0.9; mode = 'land'; }
+          // tanıtılırken grubun önüne (kameraya doğru) çıkar ve yüzünü biraz kameraya döner
+          const fk = ease(focus[i]);
+          if (fk > 0.001) {
+            p.addScaledVector(o, (2.6 + sx) * fk);
+            p.y += (0.2 + Math.max(0, -uy)) * fk;   // gruptan alçakta yüzen (Zıpır) biraz daha yükselir
+            const turn = Math.atan2(Math.sin(toCam - heading), Math.cos(toCam - heading));
+            yaw += turn * 0.35 * fk;
+          }
           // dalgıç gelince korkup birbirine sokulurlar ve ona dönerler
           if (tScared > 1.5) {
             const k = sat((tScared - 1.5) / 2);
@@ -234,11 +261,31 @@ const Intro = (() => {
 
         // kamera: grubun dışında, onlarla birlikte döner; dalgıç gelince aşağıdan yukarı bakar
         const kc = ease(sat(tScared / 3));
-        const cp = base.clone().addScaledVector(o, lerp(4.6, 6.6, kc)).addScaledVector(f, lerp(-1.6, 0, kc));
-        cp.y += lerp(0.8, -1.6, kc) + Math.sin(rt * 0.3) * 0.2;
-        cam.position.copy(cp);
+        // dalgıç sahnesinde balıklar ekranın ortasında, yazı kutusunun üstünde kalır; dalgıç üstte
+        const cp = base.clone().addScaledVector(o, lerp(4.6, 6.0, kc)).addScaledVector(f, lerp(-1.6, 0, kc));
+        cp.y += lerp(0.8, 0.4, kc) + Math.sin(rt * 0.3) * 0.2;
         const look = base.clone().addScaledVector(f, 0.5);
-        look.y += lerp(0.3, 3.5, kc) + lift * 8;
+        look.y += lerp(0.3, 1.8, kc) + lift * 8;
+        // tanıtımda yakın çekim: öne çıkan balığa yandan, biraz önünden bakar
+        const fsum = focus.reduce((a, b) => a + b, 0);
+        if (fsum > 0.001) {
+          const target = new V();
+          let dist = 0;
+          fish.forEach((fi, i) => { target.addScaledVector(fi.root.position, focus[i] / fsum); dist += CLOSE[i] * focus[i] / fsum; });
+          if (!camFocusSet) { camFocus.copy(target); camFocusSet = true; }
+          camFocus.lerp(target, Math.min(1, dt * 4));
+          const ck = ease(Math.min(1, Math.max(...focus)));
+          const close = camFocus.clone().addScaledVector(o, dist).addScaledVector(f, dist * 0.45);
+          close.y += 0.25;
+          cp.lerp(close, ck);
+          // balığın biraz altına bakılır: balık ekranın üst yarısında, yazı kutusunun üstünde kalır
+          look.lerp(camFocus.clone().setY(camFocus.y - dist * 0.2), ck);
+          clearSight(cp, camFocus, ck > 0.2);
+        } else {
+          camFocusSet = false;
+          clearSight(cp, base, kc > 0.3);   // dalgıç sahnesinde de balıkların önü açık kalsın
+        }
+        cam.position.copy(cp);
         cam.lookAt(look);
       },
     };
