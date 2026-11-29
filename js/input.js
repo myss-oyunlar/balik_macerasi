@@ -21,6 +21,8 @@ const Input = (() => {
   const touchMove = { x: 0, y: 0 };
   let device = 'kb';
   let touchMode = false;
+  // Klavyede en son ok tuşlarıyla mı (true) yoksa W A S D ile mi yüzüldü.
+  let arrowKeys = false;
 
   const KEYMAP = {
     KeyW: 'fwd', ArrowUp: 'fwd',
@@ -55,6 +57,7 @@ const Input = (() => {
     if (a) {
       kb[a] = true; tapped[a] = true;
       if (a === 'pause') tapped.cancel = true;
+      if (a === 'fwd' || a === 'back' || a === 'left' || a === 'right') arrowKeys = e.code.startsWith('Arrow');
       e.preventDefault();
     }
     setDevice('kb');
@@ -269,5 +272,7 @@ const Input = (() => {
     onGamepad: null, onDevice: null,
     get device() { return device; },
     get touchMode() { return touchMode; },
+    // Kol ya da ok tuşlarıyla oynanıyor: kamera balığın arkasına sıkıca geçsin (fare kullanan W A S D'cide değil).
+    get autoCamera() { return device === 'pad' || (device === 'kb' && arrowKeys); },
   };
 })();

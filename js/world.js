@@ -643,17 +643,28 @@ class FollowCam {
     this.apply();
   }
 
-  update(dt, actor, look, zoom) {
+  // follow: kameranın balığın arkasına geçişi.
+  //   'lazy'  : oyuncu kamerayı bir süre çevirmezse yavaşça (fareyle oynayan).
+  //   'tight' : erken ve sıkı (kol ya da ok tuşları); sağ/sol tuşları balığı döndürür gibi olur.
+  //   'hold'  : hiç dönme (kol ya da oklarla geri basılıyken).
+  update(dt, actor, look, zoom, follow = 'lazy') {
     if (look.x || look.y) this.idle = 0; else this.idle += dt;
     this.yaw -= look.x;
     this.pitch = clamp(this.pitch + look.y, -0.45, 1.25);
     if (zoom) this.dist = clamp(this.dist + zoom * 0.6, this.minDist, this.maxDist);
-    // oyuncu kamerayı çevirmiyorsa yavaşça balığın arkasına geç
+    // oyuncu kamerayı çevirmiyorsa balığın arkasına geç (yüzerken; durup nişan alırken değil)
     const hv = Math.hypot(actor.vel.x, actor.vel.z);
-    if (this.idle > 1.4 && hv > 1.2 && actor.state !== 'land') {
-      const d = angleDiff(this.yaw, actor.yaw);
-      this.yaw += d * Math.min(1, dt * 0.9);
-    }
+    const d = angleDiff(this.yaw, actor.yaw);
+    const tight = follow === 'tight';
+    let turning = follow !== 'hold' && this.idle > (tight ? 0.5 : 1.4) && hv > 1.2 && actor.state !== 'land';
+    // sıkı takipte: balık geri dönüp kameraya doğru yüzüyorsa ya da tırmanıyorsa bekle,
+    // yoksa "geri" kamerayla birlikte dönüp balığı kendi etrafında döndürür
+    if (tight) turning = turning && actor.state !== 'climb' && Math.abs(d) < 1.75;
+    if (turning && tight) {
+      // dönüş hızı sınırlı: sağ/sol basılıyken balık saniyede ~110° döner, baş döndürmez
+      const max = 1.9 * dt;
+      this.yaw += clamp(d * 3.2 * dt, -max, max);
+    } else if (turning) this.yaw += d * Math.min(1, dt * 0.9);
     this.target.lerp(actor.pos, Math.min(1, dt * 9));
     this.apply();
   }
@@ -921,7 +932,8 @@ class Stage {
       if (w.vol) { w.vol.scale.y = Math.max(0.01, (w.y1 - w.y0) / w.vol.userData.h); w.vol.position.y = (w.y0 + w.y1) / 2; }
     }
 
-    this.cam.update(dt, this.actor, this.state === 'play' ? Input.look : { x: 0, y: 0 }, Input.zoom);
+    this.cam.update(dt, this.actor, this.state === 'play' ? Input.look : { x: 0, y: 0 }, Input.zoom,
+      !Input.autoCamera ? 'lazy' : Input.move.y > -0.3 ? 'tight' : 'hold');
 
     // yemler ve inciler
     const p = this.actor.pos;
