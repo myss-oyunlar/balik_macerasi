@@ -25,7 +25,7 @@ const People = (() => {
     head.add(smile);
   }
 
-  // Baş aksesuarları (şapka, gözlük, maske, pelerin, atkı). Baş yarıçapı r, göz yüksekliği ey.
+  // Baş aksesuarları (şapka, gözlük, maske, palyaço burnu, pelerin, atkı). Baş yarıçapı r.
   function accessorize(head, body, r, o, neckY, backZ) {
     if (o.hat === 'helmet') {
       const dome = new THREE.Mesh(new THREE.SphereGeometry(r * 1.45, 28, 20), Art.glass(0xdff6ff, 0.2));
@@ -56,6 +56,12 @@ const People = (() => {
       const bridge = new THREE.Mesh(new THREE.BoxGeometry(r * 0.25, r * 0.06, r * 0.06), Art.std(0x222222));
       bridge.position.set(0, r * 0.12, r * 1.0);
       head.add(bridge);
+    }
+    if (o.nose) {
+      // palyaço burnu: kocaman, parlak, kırmızı
+      const nose = new THREE.Mesh(new THREE.SphereGeometry(r * 0.24, 16, 12), Art.std(0xe53935, { rough: 0.2 }));
+      nose.position.set(0, -r * 0.05, r * 1.02);
+      head.add(nose);
     }
     if (o.mask) {
       const band = new THREE.Mesh(new THREE.TorusGeometry(r * 1.0, r * 0.1, 6, 28), Art.std(o.mask));

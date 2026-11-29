@@ -603,7 +603,7 @@ const Intro = (() => {
       { who: SCI, text: L('Evet! Çok gelişmiş bir yapay zekâ yaptım. Şu ekran sizin dilinizi çeviriyor.', 'Yes! I built a very advanced AI. That screen translates your language.'), after: 0.3 },
       { who: 'Kanat', text: L('Vay canına! Bir insanla konuşuyoruz!', 'Wow! We\'re talking to a human!'), after: 0.3 },
       { who: 'Zıpır', text: L('Bize ne yapacaksın?', 'What are you going to do with us?'), after: 0.3 },
-      { who: SCI, text: L('Sadece özel güçlerinizi merak ediyorum. Size parkurlar hazırladım: bir ev, bir bahçe, çatılar, bir mutfak… ve daha neler neler!', 'I\'m just curious about your special powers. I built obstacle courses for you: a house, a garden, rooftops, a kitchen… and much more!'), after: 0.3 },
+      { who: SCI, text: L('Sadece özel güçlerinizi merak ediyorum. Size parkurlar hazırladım: bir ev, bir bahçe, çatılar, bir mutfak, bir parti… ve daha neler neler!', 'I\'m just curious about your special powers. I built obstacle courses for you: a house, a garden, rooftops, a kitchen, a party… and much more!'), after: 0.3 },
       { who: SCI, text: L('Bir de size komik kıyafetler giydireceğim. Her parkurda başka bir kıyafet. Ona göre, eğlenceli olsun!', 'And I\'ll dress you up in funny costumes. A different one for every course. So it\'s fun!'), after: 0.3 },
       { who: 'Memo', text: L('Yani bütün o macerayı bir daha mı yaşayacağız?', 'So we have to live that whole adventure again?'), after: 0.3 },
       { who: SCI, text: L('Hayır! Bu sefer yepyeni parkurlar. Hepsini bitirince sizi denize, evinize geri götüreceğim. Söz!', 'No! These are brand-new courses. When you finish them all, I\'ll take you back to the sea, to your home. I promise!'), after: 0.3 },
