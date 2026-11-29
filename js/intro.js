@@ -308,28 +308,35 @@ const Intro = (() => {
         for (let j = 0; j < 6; j++) { g.beginPath(); g.moveTo(0, i * h / 4 + 6 + j * 9); g.bezierCurveTo(w * 0.3, i * h / 4 + j * 9, w * 0.6, i * h / 4 + 14 + j * 9, w, i * h / 4 + 6 + j * 9); g.stroke(); }
       }
     });
-    const wm = Art.std(0xffffff, { map: wood, rough: 0.85, side: THREE.DoubleSide });
-    const W = 6, D = 4, H = 3.5;
-    const walls = [[W, H, 0, H / 2, -D / 2, 0], [W, H, 0, H / 2, D / 2, 0], [D, H, -W / 2, H / 2, 0, Math.PI / 2], [D, H, W / 2, H / 2, 0, Math.PI / 2]];
-    for (const [w, h, x, y, z, ry] of walls) {
-      const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), wm);
-      m.position.set(x, y, z); m.rotation.y = ry; m.receiveShadow = true;
+    const wm = Art.std(0xffffff, { map: wood, rough: 0.85 });
+    // tahta sandık: iç ölçüler W×D, yükseklik H, duvar kalınlığı T
+    const W = 6, D = 4.4, H = 3.5, T = 0.18;
+    const box = (w, h, d, x, y, z) => {
+      const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), wm);
+      m.position.set(x, y, z); m.castShadow = m.receiveShadow = true;
       scene.add(m);
+      return m;
+    };
+    for (const s of [-1, 1]) {
+      box(W + 2 * T, H, T, 0, H / 2, s * (D / 2 + T / 2));   // ön ve arka
+      box(T, H, D, s * (W / 2 + T / 2), H / 2, 0);            // yanlar
     }
-    const floor = new THREE.Mesh(new THREE.PlaneGeometry(W, D), wm);
-    floor.rotation.x = -Math.PI / 2;
-    scene.add(floor);
-    // kutunun içindeki su kabı
-    const tub = new THREE.Mesh(new THREE.CylinderGeometry(2.2, 2, 1.6, 32, 1, true), Art.std(0x5aa6d6, { rough: 0.4, side: THREE.DoubleSide }));
+    box(W + 2 * T, T, D + 2 * T, 0, -T / 2, 0);               // taban
+    // sandığın durduğu koyu zemin
+    const ground = new THREE.Mesh(new THREE.PlaneGeometry(60, 60), Art.std(0x2a2018, { rough: 1 }));
+    ground.rotation.x = -Math.PI / 2; ground.position.y = -T; ground.receiveShadow = true;
+    scene.add(ground);
+    // sandığın içindeki su kabı: sandığa rahatça sığar
+    const TUB_R = 1.75;
+    const tub = new THREE.Mesh(new THREE.CylinderGeometry(TUB_R, TUB_R - 0.15, 1.6, 32, 1, true), Art.std(0x5aa6d6, { rough: 0.4, side: THREE.DoubleSide }));
     tub.position.y = 0.8;
     scene.add(tub);
-    const water = Art.circleWater(2.15, { deep: 0x165d7a, shallow: 0x3ea0c0, sky: 0xbfe9ff });
+    const water = Art.circleWater(TUB_R - 0.05, { deep: 0x165d7a, shallow: 0x3ea0c0, sky: 0xbfe9ff });
     water.position.y = 1.4;
     scene.add(water);
     const fish = ['memo', 'pofi', 'kanat', 'zipir'].map((k) => { const f = Fish.create(k); f.root.scale.setScalar(0.9); scene.add(f.root); return f; });
-    const lid = new THREE.Mesh(new THREE.BoxGeometry(W + 0.4, 0.2, D + 0.4), Art.std(0xffffff, { map: wood, rough: 0.85 }));
-    lid.castShadow = true;
-    scene.add(lid);
+    // kapak: duvarların dış ölçüsünde, tam oturur
+    const lid = box(W + 2 * T, 0.22, D + 2 * T, 0, 0, 0);
     const cam = ctx.camera;
     const lidK = (rt, ev) => ease(sat((since(ev[0], rt) - 2.0) / 1.6));
     return {
@@ -342,15 +349,19 @@ const Intro = (() => {
       update(rt, dt, ev) {
         fish.forEach((f, i) => {
           const a = rt * 0.9 + i * Math.PI / 2;
-          f.root.position.set(Math.cos(a) * 1.2, 1.05, Math.sin(a) * 1.2);
+          f.root.position.set(Math.cos(a) * 0.95, 1.05, Math.sin(a) * 0.95);
           f.root.rotation.set(0, -a, 0);
           f.update(dt, { speed: 2, puffTarget: i === 1 ? 0.6 : 0 });
         });
         const k = lidK(rt, ev);
-        lid.position.set(lerp(W + 1, 0, k), H + 0.1, 0);
+        lid.position.set(lerp(W + 2, 0, k), H + 0.11, 0);
         sunLight.intensity = 3.2 * (1 - k * 0.97);
-        cam.position.set(0.5 + Math.sin(rt * 0.4) * 0.2, H + 4.5 - Math.min(rt, 8) * 0.2, 2.4);
-        cam.lookAt(0, 1, 0);
+        // önce yukarıdan sandığın içine (kovadaki balıklar), kapak gelirken çapraz yandan sandığın kendisine
+        const kc = ease(sat((since(ev[0], rt) - 1.2) / 1.6));
+        const top = new V(0.5 + Math.sin(rt * 0.4) * 0.2, H + 4.5 - Math.min(rt, 4) * 0.2, 2.4);
+        const side = new V(-3.5, H + 3.2, 8.5);
+        cam.position.lerpVectors(top, side, kc);
+        cam.lookAt(0, lerp(1, H * 0.55, kc), 0);
       },
     };
   }
