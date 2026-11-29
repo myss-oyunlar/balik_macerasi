@@ -361,7 +361,9 @@ class FishActor {
       const speed = st.swim * (this.dashTime > 0 ? 2.2 : 1) * (puffed ? 0.45 : 1);
       const target = wish.clone().multiplyScalar(speed);
       if (this.dashTime > 0 && wishLen < 0.1) target.set(Math.sin(this.yaw) * speed, 0, Math.cos(this.yaw) * speed);
-      target.y = (ctrl.up ? 1 : 0) * st.swim * 0.8 - (ctrl.down ? 1 : 0) * st.swim * 0.8;
+      // dikey: zıpla/dal tuşları, kolla ileri giderken de kameranın eğimi (yukarı bakınca yükselir)
+      const climb = (ctrl.up ? 1 : 0) - (ctrl.down ? 1 : 0) + (ctrl.tilt || 0) * Math.max(0, ctrl.my);
+      target.y = clamp(climb, -1, 1) * st.swim * 0.8;
       if (puffed) target.y = Math.max(target.y, 2.5);   // şişkin balon balığı yüzeye çıkar
       const k = Math.min(1, dt * (this.dashTime > 0 ? 8 : 3.2));
       this.vel.lerp(target, k);
@@ -625,10 +627,13 @@ class FishActor {
 
 // ---------- Takip kamerası ----------
 class FollowCam {
+  // varsayılan eğim: balığa biraz yukarıdan bakar; kolla yüzerken bu açı "düz ileri" sayılır
+  static NEUTRAL_PITCH = 0.32;
+
   constructor(camera) {
     this.camera = camera;
     this.yaw = 0;
-    this.pitch = 0.32;
+    this.pitch = FollowCam.NEUTRAL_PITCH;
     this.dist = 5;
     this.minDist = 2.5;
     this.maxDist = 9;
@@ -641,6 +646,15 @@ class FollowCam {
     this.target.copy(actor.pos);
     this.yaw = actor.yaw;
     this.apply();
+  }
+
+  // Kamera varsayılan açısına göre ne kadar yukarı (+) ya da aşağı (−) bakıyor: −1…1.
+  // Küçük eğimler sayılmaz: sadece etrafa bakan oyuncunun balığı istemeden dalmasın.
+  tilt() {
+    const up = FollowCam.NEUTRAL_PITCH - this.pitch;   // pitch büyüdükçe kamera yukarıdan aşağı bakar
+    const dead = 0.15;
+    if (Math.abs(up) < dead) return 0;
+    return Math.sign(up) * Math.min(1, (Math.abs(up) - dead) / 0.45);
   }
 
   // follow: kameranın balığın arkasına geçişi.
@@ -881,6 +895,8 @@ class Stage {
         mx: Input.move.x, my: Input.move.y,
         up: Input.held.jump, upPressed: Input.pressed.jump, down: Input.held.down,
         abilityPressed: Input.pressed.ability, ability: Input.held.ability,
+        // kolda kamerayı sağ çubukla yukarı/aşağı eğmek balığı yükseltir/daldırır
+        tilt: Input.device === 'pad' ? this.cam.tilt() : 0,
       };
       this.actor.idle = false;
       this.actor.wetGround = this.wetZones.some((z) => z(this.actor.pos));
