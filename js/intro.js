@@ -96,11 +96,11 @@ const Intro = (() => {
         c.beginPath(); c.moveTo(i * w / 8, 0); c.lineTo(i * w / 8 - w / 8, h); c.stroke();
       }
     }, { repeat: [6, 3] });
+    // torbanın ağzı çemberde (z=0), dibi sapın tersine doğru (z=2.6)
     const bagGeo = new THREE.ConeGeometry(1.3, 2.6, 24, 6, true);
-    bagGeo.rotateX(-Math.PI / 2);
+    bagGeo.rotateX(Math.PI / 2);
     bagGeo.translate(0, 0, 1.3);
     const bag = new THREE.Mesh(bagGeo, new THREE.MeshStandardMaterial({ map: tex, transparent: true, alphaTest: 0.3, side: THREE.DoubleSide, roughness: 0.9 }));
-    bag.scale.z = -1;
     g.add(bag);
     g.userData.inside = (i) => new V(Math.cos(i * 1.7) * 0.4, Math.sin(i * 2.3) * 0.35, 1.0 + (i % 2) * 0.4);
     return g;
