@@ -151,6 +151,23 @@ const Game = (() => {
     ], { onCancel: showTitle });
   }
 
+  // Gizli kod (test için): başlık ekranında ya da bölüm haritasında klavyeyle "hepsi" yazınca bütün
+  // bölümler geçilmiş sayılır. Bitmiş bölümlerin yemleri ve incileri korunur.
+  const SECRET = 'hepsi';
+  let typed = '';
+  addEventListener('keydown', (e) => {
+    if (state !== 'title' || e.key.length !== 1) return;
+    typed = (typed + e.key.toLowerCase()).slice(-SECRET.length);
+    if (typed !== SECRET) return;
+    typed = '';
+    LEVELS.forEach((lv) => { if (!Save.levelResult(lv.key).done) Save.finishLevel(lv.key, 0, []); });
+    Save.data.seenIntro = true;
+    Save.write();
+    Sound.play('win');
+    showTitle();
+    UI.toast(L('🔓 Bütün bölümler açıldı!', '🔓 All levels unlocked!'), 2.5);
+  });
+
   // ---------- filmler: açılış ve film bölümleri ----------
   // levelIdx verilirse film o bölümdür: bitince (ya da geçilince) bölüm bitmiş sayılır ve sonraki başlar.
   function startIntro(film = 'opening', levelIdx = null) {
