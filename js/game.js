@@ -30,12 +30,13 @@ const Game = (() => {
     { key: 's10', world: TRIP, story: true, name: 'Deniz', make: (ctx) => Level10.create(ctx) },
   ];
   const isDone = (i) => Save.levelResult(LEVELS[i].key).done;
-  // Bir bölüm açık mı: ilk bölüm, öncekini bitirmişse ya da hikâye bölümüyse önceki hikâye bölümünü bitirmişse.
+  // Bir bölüm açık mı: ilk bölüm, öncekini bitirmişse ya da hikâye bölümüyse önceki hikâye bölümünü
+  // bitirmişse. İlk hikâye bölümünün öncesinde hikâye bölümü yoktur: baştan açıktır.
   function isOpen(i) {
     if (i === 0 || isDone(i - 1) || isDone(i)) return true;
     if (!LEVELS[i].story) return false;
     for (let j = i - 1; j >= 0; j--) if (LEVELS[j].story) return isDone(j);
-    return false;
+    return true;
   }
   // "Devam et": sıradaki bitirilmemiş açık bölüm
   function nextLevel() {
