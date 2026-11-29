@@ -84,11 +84,6 @@ const HouseStyle = (() => {
   const once = (k, f) => cache[k] || (cache[k] = f());
 
   // ---------- dokular ----------
-  const blobTex = () => once('blob', () => Art.canvasTex(128, 128, (g, w, h) => {
-    const gr = g.createRadialGradient(64, 64, 0, 64, 64, 64);
-    gr.addColorStop(0, 'rgba(0,0,0,0.55)'); gr.addColorStop(0.6, 'rgba(0,0,0,0.25)'); gr.addColorStop(1, 'rgba(0,0,0,0)');
-    g.fillStyle = gr; g.fillRect(0, 0, w, h);
-  }));
   const panelTex = (col) => once('panel' + col, () => Art.canvasTex(256, 128, (g, w, h) => {
     g.fillStyle = col; g.fillRect(0, 0, w, h);
     for (let x = 8; x < w; x += 64) {
@@ -155,15 +150,7 @@ const HouseStyle = (() => {
   }
 
   // ---------- ortak ayrıntılar ----------
-  // Bir eşyanın altına yumuşak gölge.
-  function blob(scene, x, z, rx, rz = rx, y = 0.03) {
-    const m = new THREE.Mesh(new THREE.PlaneGeometry(rx * 2.4, rz * 2.4), new THREE.MeshBasicMaterial({ map: blobTex(), transparent: true, depthWrite: false, opacity: 0.9 }));
-    m.rotation.x = -Math.PI / 2;
-    m.position.set(x, y, z);
-    m.renderOrder = 1;
-    scene.add(m);
-    return m;
-  }
+  const blob = Art.blob;
 
   // Odanın duvar ayrıntıları ve penceresi (yerleşimden bağımsız, her odaya)
   function roomShell(c) {
@@ -356,5 +343,5 @@ const HouseStyle = (() => {
     }
   }
 
-  return { STYLES, mood, blob, roomShell, themeDecor };
+  return { STYLES, mood, roomShell, themeDecor };
 })();

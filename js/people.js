@@ -218,5 +218,42 @@ const People = (() => {
     return g;
   }
 
-  return { child, baby };
+  // Elif ve Can bölgede dolaşır; yerdeki balığı görünce alıp suyuna (başa) geri koyar.
+  // c: macera bölümünün bağlamı (st, scene, style, rr); spot(): dolaşacakları bir sonraki yer.
+  // Döndürdüğü işlevler her karede (dt, balık) ile çağrılır.
+  function kids(c, spot) {
+    const { st, scene, style, rr } = c;
+    const defs = [
+      Object.assign({ name: 'Elif', girl: true, hair: 0x3a2412 }, style.girl),
+      Object.assign({ name: 'Can', girl: false, hair: 0x6d4c2a }, style.boy),
+    ];
+    return defs.map((d) => {
+      const kid = child(d);
+      kid.position.copy(spot());
+      scene.add(kid);
+      let target = spot(), pause = rr(0, 2), grab = -1;
+      return (dt, a) => {
+        let speed = 0;
+        if (grab >= 0) {
+          grab += dt;
+          if (grab > 1.4) grab = -1;
+        } else if (pause > 0) pause -= dt;
+        else {
+          const d2 = target.clone().sub(kid.position); d2.y = 0;
+          if (d2.length() < 0.5) { target = spot(); pause = rr(1, 3); }
+          else { d2.normalize(); kid.position.addScaledVector(d2, dt * 3); kid.rotation.y = Math.atan2(d2.x, d2.z); speed = 3; }
+        }
+        kid.userData.animate(dt, speed, grab >= 0 ? Math.sin(Math.min(1, grab / 0.7) * Math.PI) : 0);
+        if (st.state === 'play' && grab < 0 && a.state !== 'swim' && a.pos.y < 10 && Math.hypot(a.pos.x - kid.position.x, a.pos.z - kid.position.z) < 3) {
+          grab = 0;
+          kid.rotation.y = Math.atan2(a.pos.x - kid.position.x, a.pos.z - kid.position.z);
+          UI.toast(`${d.name}: Aa, minik balık! Seni suyuna koyayım.`, 2.6);
+          Sound.play('pickup');
+          st.respawn();
+        }
+      };
+    });
+  }
+
+  return { child, baby, kids };
 })();

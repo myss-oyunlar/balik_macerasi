@@ -179,39 +179,10 @@ const Level3 = (() => {
     });
 
     // ---------- karga ----------
-    const crow = crowModel();
-    const perch = new V3(-6, 4.4, -18);
-    crow.position.copy(perch);
-    scene.add(crow);
     B.fence(-48, -18, 10, -18, 4);
-    const shadow = B.add(new THREE.CircleGeometry(1.2, 24), new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0, depthWrite: false }), 0, 0.05, 0, { rx: -Math.PI / 2, cast: false });
-    let landT = 0, swoop = -1, target = new V3();
-    st.updates.push((dt) => {
-      const a = st.actor;
-      const onLawn = a.state === 'land' && !a.wetGround && a.pos.x < 12 && a.pos.z > -18;
-      landT = onLawn ? landT + dt : Math.max(0, landT - dt * 2);
-      if (swoop < 0 && landT > 1.6) { swoop = 0; target.copy(a.pos); Sound.play('caw'); }
-      if (swoop >= 0) {
-        swoop += dt;
-        // gölge balığı izler, sonra karga dalar
-        if (swoop < 1.3) target.lerp(a.pos, Math.min(1, dt * 3));
-        shadow.position.set(target.x, 0.06, target.z);
-        shadow.material.opacity = Math.min(0.45, swoop * 0.5);
-        shadow.scale.setScalar(1.6 - Math.min(1, swoop / 1.3) * 0.6);
-        const k = Math.min(1, swoop / 1.6);
-        crow.position.lerpVectors(perch, target.clone().setY(1.2), Math.sin(k * Math.PI / 2));
-        crow.lookAt(target.x, crow.position.y - 1, target.z);
-        if (swoop > 1.55 && swoop - dt <= 1.55) {
-          if (a.state === 'land' && a.pos.distanceTo(target) < 2.2) { UI.toast('Gak! Karga az kalsın yakalıyordu!', 2); st.respawn(); }
-        }
-        if (swoop > 2.6) { swoop = -1; landT = 0; shadow.material.opacity = 0; }
-      } else {
-        crow.position.lerp(perch, Math.min(1, dt * 2));
-        crow.rotation.set(0, Math.sin(st.time * 0.7) * 0.6, 0);
-      }
-      const fl = swoop >= 0 ? Math.sin(st.time * 18) * 0.6 : 0.05 * Math.sin(st.time * 2);
-      crow.userData.wings[0].rotation.z = fl; crow.userData.wings[1].rotation.z = -fl;
-    });
+    const crow = Adventure.hazard.crow({ B, st, scene }, new V3(-6, 4.4, -18),
+      (a) => a.state === 'land' && !a.wetGround && a.pos.x < 12 && a.pos.z > -18);
+    st.updates.push((dt) => crow(dt, st.actor));
 
     // ---------- dekor ----------
     B.box(-42, 0, -16, -32, 8, -8, Art.std(0xffffff, { map: Props.plankTex('#8a5a3a') }));
@@ -262,5 +233,5 @@ const Level3 = (() => {
     return st;
   }
 
-  return { create };
+  return { create, crow: crowModel };
 })();

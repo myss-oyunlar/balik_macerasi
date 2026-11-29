@@ -360,6 +360,22 @@ const Art = (() => {
     return s;
   }
 
+  // Bir eşyanın altına yumuşak gölge (yere yatık, ortası koyu bir leke).
+  let blobTexture = null;
+  function blob(scene, x, z, rx, rz = rx, y = 0.03) {
+    if (!blobTexture) blobTexture = canvasTex(128, 128, (g, w, h) => {
+      const gr = g.createRadialGradient(64, 64, 0, 64, 64, 64);
+      gr.addColorStop(0, 'rgba(0,0,0,0.55)'); gr.addColorStop(0.6, 'rgba(0,0,0,0.25)'); gr.addColorStop(1, 'rgba(0,0,0,0)');
+      g.fillStyle = gr; g.fillRect(0, 0, w, h);
+    });
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(rx * 2.4, rz * 2.4), new THREE.MeshBasicMaterial({ map: blobTexture, transparent: true, depthWrite: false, opacity: 0.9 }));
+    m.rotation.x = -Math.PI / 2;
+    m.position.set(x, y, z);
+    m.renderOrder = 1;
+    scene.add(m);
+    return m;
+  }
+
   // Odada süzülen toz zerrecikleri.
   function dust(scene, box, count = 220) {
     const m = motes(box, count, 0xfff0d0, 0.09);
@@ -491,7 +507,7 @@ const Art = (() => {
 
   return {
     time, makeRenderer, canvasTex, glow, sandTex, std, glass, caustics, sway,
-    waterSurface, rectWater, circleWater, waterVolumeMaterial, bubbles, motes, lightShaft, lampGlow, dust,
+    waterSurface, rectWater, circleWater, waterVolumeMaterial, bubbles, motes, lightShaft, lampGlow, blob, dust,
     food, pearl, trajectory, roundBox, update, forgetWater, rnd,
     get env() { return envTex; },
     get renderer() { return renderer; },
