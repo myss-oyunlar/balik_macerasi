@@ -74,7 +74,7 @@ const Level10 = (() => {
         const r = 2.6 + Math.sin(t + i) * 0.3;
         const target = new V3(Math.cos(a) * r, 2.2 + Math.sin(t * 1.5 + i) * 0.5, -1.5 + Math.sin(a) * r);
         o.pos.lerp(target, Math.min(1, dt * 2));
-        o.yaw = -a + (Math.PI);
+        o.yaw = -a;   // çemberde gidilen yön (−sin a, cos a): burun önde
         o.pitch = 0; o.roll = 0;
         o.state = 'swim';
         o.puffed = o.kind === 'pofi' && t > 4 && t < 7.5;
