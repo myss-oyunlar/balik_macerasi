@@ -30,14 +30,28 @@ const RiverStyle = (() => {
     return GardenStyle.mood(style);
   }
 
-  // Nehirde süzülen bir şey: x boyunca akıntıyla gider, sona varınca baştan başlar.
-  function drift(c, mesh, z, speed, y = c.river.y) {
+  // Suda süzülen bir şey: kendi yüksekliğinde, x boyunca akıntıyla gider, sona varınca baştan başlar.
+  function drift(c, mesh, z, speed) {
     const { st, X1 } = c;
-    const x0 = mesh.position.x;
+    const x0 = mesh.position.x, y = mesh.position.y;
     st.updates.push(() => {
       mesh.position.set((x0 + st.time * speed) % X1, y + Math.sin(st.time * 1.5 + x0) * 0.05, z);
       mesh.rotation.y = Math.sin(st.time * 0.4 + x0) * 0.4;
     });
+  }
+
+  // Plaj şemsiyesi ve yanında havlu.
+  function parasol(c, x, z) {
+    const { B, pick } = c;
+    B.cyl(x, z, 0.1, 0, 4.5, Art.std(0xffffff), false);
+    B.add(new THREE.ConeGeometry(2.6, 1.1, 12, 1, true), Art.std(pick([0xff4f9a, 0x4fc3f7, 0xffd23f]), { side: THREE.DoubleSide, rough: 0.5 }), x, 4.6, z, { cast: false });
+    B.add(new THREE.PlaneGeometry(1.6, 3), Art.std(pick([0xe53935, 0x1e88e5, 0x43a047]), { rough: 1 }), x + 1.4, 0.04, z, { rx: -Math.PI / 2, cast: false });
+  }
+
+  // Altınlarla dolu, açık hazine sandığı.
+  function treasure(c, x, z) {
+    c.rbox(x - 1.4, 0, z - 0.9, x + 1.4, 1.5, z + 0.9, c.wood(0x6d4c2a), true, 0.1);
+    for (let k = 0; k < 9; k++) c.B.add(new THREE.CylinderGeometry(0.25, 0.25, 0.08, 12), Art.std(0xffc83a, { metal: 0.9, rough: 0.25 }), x - 1 + (k % 3), 1.55, z - 0.4 + Math.floor(k / 3) * 0.4, { cast: false });
   }
 
   // Bir bölgeye bölümün temasına göre bir süs koyar. c.spot(i, w, d) boş yer bulur.
@@ -47,12 +61,7 @@ const RiverStyle = (() => {
     const x0 = i * ZW;
     switch (style.key) {
       case 'yaz': {
-        // plaj şemsiyesi ve havlu
-        if (p) {
-          B.cyl(p.x, p.z, 0.1, 0, 4.5, Art.std(0xffffff), false);
-          B.add(new THREE.ConeGeometry(2.6, 1.1, 12, 1, true), Art.std(pick([0xff4f9a, 0x4fc3f7, 0xffd23f]), { side: THREE.DoubleSide, rough: 0.5 }), p.x, 4.6, p.z, { cast: false });
-          B.add(new THREE.PlaneGeometry(1.6, 3), Art.std(pick([0xe53935, 0x1e88e5, 0x43a047]), { rough: 1 }), p.x + 1.4, 0.04, p.z, { rx: -Math.PI / 2, cast: false });
-        }
+        if (p) parasol(c, p.x, p.z);
         break;
       }
       case 'balikci': {
@@ -105,10 +114,7 @@ const RiverStyle = (() => {
         const flag = B.add(new THREE.PlaneGeometry(1.6, 1.1), Art.std(0x111111, { side: THREE.DoubleSide }), 0.8, 3.4, 0, { parent: raft, cast: false });
         B.add(new THREE.CircleGeometry(0.25, 12), Art.std(0xffffff, { side: THREE.DoubleSide }), 0, 0, 0.01, { parent: flag, cast: false });
         drift(c, raft, rr(river.z0 + 2, river.z1 - 2), 0.8);
-        if (p) {
-          c.rbox(p.x - 1.4, 0, p.z - 0.9, p.x + 1.4, 1.5, p.z + 0.9, c.wood(0x6d4c2a), true, 0.1);
-          for (let k = 0; k < 9; k++) B.add(new THREE.CylinderGeometry(0.25, 0.25, 0.08, 12), Art.std(0xffc83a, { metal: 0.9, rough: 0.25 }), p.x - 1 + (k % 3), 1.55, p.z - 0.4 + Math.floor(k / 3) * 0.4, { cast: false });
-        }
+        if (p) treasure(c, p.x, p.z);
         break;
       }
       case 'gunbatimi': {
@@ -154,5 +160,5 @@ const RiverStyle = (() => {
     }
   }
 
-  return { STYLES, mood, themeDecor };
+  return { STYLES, mood, drift, parasol, treasure, themeDecor };
 })();
