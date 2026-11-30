@@ -3,7 +3,7 @@
 // Oyunun kaydı tarayıcının localStorage'ında durur. Erişilemezse (gizli pencere vb.) oyun kayıtsız çalışır.
 // Bölümler sabit adlarla tutulur: hikâye bölümleri 's1'…'s10', macera bölümleri dünyanın harfiyle
 // ('h1'…'h9' ev, 'g1'…'g9' bahçe, 'r1'…'r9' çatı, 'k1'…'k9' mutfak, 'p1'…'p9' parti, 'c1'…'c9' kanalizasyon,
-// 'n1'…'n9' nehir)
+// 'n1'…'n9' nehir, 'd1'…'d9' deniz kıyısı)
 // ve film bölümü 's11'.
 const Save = (() => {
   const KEY = 'balikMemo.kayit.v1';

@@ -12,7 +12,8 @@ const Game = (() => {
   const HOME = L('Memo\'nun Evi', 'Memo\'s Home'), GARDEN = L('Bahçe', 'The Garden'), TRIP = L('Yolculuk', 'The Journey');
   const LAB = L('Laboratuvar', 'The Lab'), LAB_GARDEN = L('Test Bahçesi', 'The Test Garden'), LAB_ROOF = L('Test Çatısı', 'The Test Roof'),
     LAB_KITCHEN = L('Test Mutfağı', 'The Test Kitchen'), LAB_PARTY = L('Test Partisi', 'The Test Party'),
-    LAB_SEWER = L('Test Kanalizasyonu', 'The Test Sewer'), LAB_RIVER = L('Test Nehri', 'The Test River');
+    LAB_SEWER = L('Test Kanalizasyonu', 'The Test Sewer'), LAB_RIVER = L('Test Nehri', 'The Test River'),
+    LAB_SEA = L('Test Sahili', 'The Test Beach');
   // Macera bölümleri: bir dünyanın üreticisinden (House, Garden) numarayla.
   const adventures = (gen, key, world) => gen.PLAN.map((zones, i) => ({
     key: key + (i + 1), world,
@@ -38,6 +39,7 @@ const Game = (() => {
     ...adventures(Party, 'p', LAB_PARTY),
     ...adventures(Sewer, 'c', LAB_SEWER),
     ...adventures(River, 'n', LAB_RIVER),
+    ...adventures(Sea, 'd', LAB_SEA),
   ];
   const isDone = (i) => Save.levelResult(LEVELS[i].key).done;
   // Bir bölüm açık mı: ilk bölüm, öncekini bitirmişse ya da hikâye bölümüyse önceki hikâye bölümünü
